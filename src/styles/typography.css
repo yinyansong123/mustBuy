@@ -1,0 +1,56 @@
+/* 排版：Archivo 负责金额数字与英文，中文使用系统字体（SPEC §5.1） */
+.num {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.amount {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.amount-income {
+  color: var(--color-income);
+}
+
+.amount-expense {
+  color: var(--color-expense);
+}
+
+.amount--sm {
+  font-size: 0.9375rem;
+}
+
+.amount--lg {
+  font-size: 1.25rem;
+}
+
+.amount--display {
+  font-size: var(--text-display);
+}
+
+.muted {
+  color: var(--color-ink-2);
+}
+
+.page-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.placeholder-text {
+  color: var(--color-ink-2);
+  font-size: var(--text-base);
+}
+
+/* 表单项标题，供记一笔、账户/分类选择器等通用复用 */
+.field-label {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-ink-2);
+}

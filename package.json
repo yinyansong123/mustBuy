@@ -1,0 +1,36 @@
+{
+  "name": "mustbuy",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage",
+    "icons": "node scripts/gen-icons.mjs",
+    "screenshot": "node scripts/screenshot.mjs",
+    "smoke:entry": "node scripts/smoke-entry.mjs",
+    "smoke:stats": "node scripts/smoke-stats.mjs",
+    "smoke:data": "node scripts/smoke-data.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.0.0",
+    "idb": "^8.0.4",
+    "preact": "^11.3.0",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "^5.1.2",
+    "fake-indexeddb": "^6.2.9",
+    "playwright": "^1.65.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2",
+    "workbox-window": "^7.4.1"
+  }
+}

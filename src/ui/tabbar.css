@@ -1,0 +1,53 @@
+/* 底部标签栏：半透明纸色 + 模糊，照顾安全区（SPEC §5.4） */
+.tabbar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 40;
+  padding-bottom: max(env(safe-area-inset-bottom), 4px);
+  border-top: 1px solid var(--color-line);
+  background: var(--tab-bg);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  backdrop-filter: blur(18px) saturate(1.2);
+}
+
+.tabbar-inner {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  max-width: 560px;
+  height: var(--tabbar-h);
+  margin: 0 auto;
+  padding: 0 max(8px, env(safe-area-inset-left));
+}
+
+/* 点击区域需 ≥44px */
+.tab {
+  display: flex;
+  min-height: 44px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--color-ink-2);
+  transition: transform var(--dur-fast) var(--ease-out-expo), color var(--dur-fast) var(--ease-out-expo);
+}
+
+.tab-icon {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.tab-label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.tab.is-active {
+  color: var(--color-ink);
+}
+
+.tab:active {
+  transform: scale(0.94);
+}

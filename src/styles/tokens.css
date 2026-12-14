@@ -1,0 +1,97 @@
+/* 设计 tokens：墨账 · 克制的记账质感（SPEC §5.2） */
+:root {
+  color-scheme: light;
+
+  /* 纸 / 卡面 / 墨色 / 次要文字 / 描边（浅色） */
+  --color-paper: #f7f5f0;
+  --color-card: #ffffff;
+  --color-ink: #1f2a24;
+  --color-ink-2: #6b7570;
+  --color-line: #e6e1d6;
+  --color-wash: rgba(31, 42, 36, 0.05);
+  --color-scrim: rgba(21, 25, 15, 0.34);
+  --color-on-ink: #f7f5f0;
+
+  /* 语义色：收入 / 支出 / 强调（CTA） */
+  --color-income: #2f7d5b;
+  --color-expense: #c1483a;
+  --color-accent: #e2a33b;
+  /* 危险操作色沿用支出的赤陶色，语义上都表示「警示/负向」，深色模式自动跟随 */
+  --color-danger: var(--color-expense);
+
+  /* 分类色键（ColorKey，浅色值） */
+  --color-sage: #7a9471;
+  --color-terracotta: #c1483a;
+  --color-ochre: #d9a441;
+  --color-slate: #5b7a8c;
+  --color-plum: #8b6a8c;
+  --color-sand: #b08a5c;
+  --color-teal: #4f8a82;
+  --color-graphite: #5a564f;
+
+  --tab-bg: rgba(247, 245, 240, 0.82);
+
+  /* 卡片：细描边 + 极浅投影 */
+  --shadow-card: 0 1px 0 rgba(31, 42, 36, 0.03), 0 8px 18px -14px rgba(31, 42, 36, 0.3);
+  --shadow-sheet: 0 1px 0 rgba(31, 42, 36, 0.04), 0 -18px 34px -20px rgba(31, 42, 36, 0.3);
+  /* 悬浮元素（确认框、悬浮按钮）投影，比卡片更明显 */
+  --shadow-pop: 0 1px 0 rgba(31, 42, 36, 0.04), 0 20px 40px -20px rgba(31, 42, 36, 0.4);
+
+  /* 圆角：卡片 16px、按钮/胶囊 999px */
+  --radius-card: 16px;
+  --radius-field: 12px;
+  --radius-pill: 999px;
+
+  --font-display: 'Archivo Variable', -apple-system, 'PingFang SC', sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', sans-serif;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 1rem;
+  --text-lg: 1.1875rem;
+  --text-display: 2.5rem;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --gutter: 18px;
+
+  --dur-fast: 150ms;
+  --dur-normal: 300ms;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --tabbar-h: 64px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --color-paper: #15190f;
+    --color-card: #1e2318;
+    --color-ink: #ecefe8;
+    --color-ink-2: #9aa194;
+    --color-line: #30372a;
+    --color-wash: rgba(236, 239, 232, 0.06);
+    --color-scrim: rgba(0, 0, 0, 0.55);
+    --color-on-ink: #15190f;
+
+    --tab-bg: rgba(21, 25, 15, 0.82);
+
+    --shadow-card: 0 1px 0 rgba(0, 0, 0, 0.2), 0 10px 22px -16px rgba(0, 0, 0, 0.7);
+    --shadow-sheet: 0 1px 0 rgba(0, 0, 0, 0.25), 0 -20px 36px -18px rgba(0, 0, 0, 0.75);
+    --shadow-pop: 0 1px 0 rgba(0, 0, 0, 0.3), 0 20px 40px -18px rgba(0, 0, 0, 0.8);
+
+    /* 分类色键在深色模式下整体提亮约 10%，保持可辨识度 */
+    --color-sage: #8ea486;
+    --color-terracotta: #ca6358;
+    --color-ochre: #dfb25e;
+    --color-slate: #748e9d;
+    --color-plum: #9c809d;
+    --color-sand: #bc9c74;
+    --color-teal: #699c95;
+    --color-graphite: #736f69;
+  }
+}
