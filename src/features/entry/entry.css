@@ -35,12 +35,6 @@
   opacity: 0.35;
 }
 
-.entry-amount-input:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 6px;
-  border-radius: var(--radius-field);
-}
-
 .entry-section {
   display: flex;
   flex-direction: column;
