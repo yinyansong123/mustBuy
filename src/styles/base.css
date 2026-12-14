@@ -9,6 +9,7 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   background: var(--color-paper);
+  overflow-x: hidden;
 }
 
 /* 浮层（底部弹层、确认框）打开期间锁定页面滚动，见 src/ui/usePresence.ts */
@@ -28,6 +29,9 @@ body {
   /* 取消点击高亮，禁止双击缩放，避免误触系统手势 */
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
+  overflow-x: hidden;
+  /* 只允许竖直方向的橡皮筋回弹，禁止横向晃动/平移（SPEC §5.4） */
+  overscroll-behavior-x: none;
   overscroll-behavior-y: none;
 }
 
