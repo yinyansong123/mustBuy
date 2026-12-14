@@ -23,6 +23,7 @@ import { PageHeader } from '../../ui/PageHeader';
 import { SegmentedControl } from '../../ui/SegmentedControl';
 import { Sheet } from '../../ui/Sheet';
 import { AccountCard } from './AccountCard';
+import { SavingsGoal } from './SavingsGoal';
 import './accounts.css';
 
 /** 新建/编辑账户表单的预置图标（允许用户在旁边的输入框手动改成其他 emoji） */
@@ -208,6 +209,7 @@ export function AccountsPage() {
       <section class="accounts-summary" aria-label="总资产">
         <p class="field-label">总资产</p>
         <MoneyText cents={totalCents} tone="auto" size="display" />
+        <SavingsGoal totalCents={totalCents} />
       </section>
 
       {isEmpty ? (
