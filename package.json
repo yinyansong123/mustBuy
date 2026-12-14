@@ -13,6 +13,7 @@
     "screenshot": "node scripts/screenshot.mjs",
     "smoke:entry": "node scripts/smoke-entry.mjs",
     "smoke:stats": "node scripts/smoke-stats.mjs",
+    "smoke:wishes": "node scripts/smoke-wishes.mjs",
     "smoke:data": "node scripts/smoke-data.mjs"
   },
   "dependencies": {

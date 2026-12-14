@@ -6,6 +6,7 @@ export * from './date';
 export * from './account';
 export * from './category';
 export * from './transaction';
+export * from './wish';
 export * from './stats';
 export * from './backup';
 export * from './excelMapping';

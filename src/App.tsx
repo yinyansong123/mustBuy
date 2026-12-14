@@ -4,6 +4,7 @@ import { AccountsPage } from './features/accounts/AccountsPage';
 import { HomePage } from './features/home/HomePage';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { StatsPage } from './features/stats/StatsPage';
+import { WishesPage } from './features/wishes/WishesPage';
 import { AppDataProvider, useAppData } from './state/AppData';
 import { markVisited, scrollFor, withScroll, type ScrollPositions } from './tabRetention';
 import { Button } from './ui/Button';
@@ -16,6 +17,7 @@ const TAB_PAGES: Readonly<Record<TabKey, () => JSX.Element>> = {
   home: () => <HomePage />,
   stats: () => <StatsPage />,
   accounts: () => <AccountsPage />,
+  wishes: () => <WishesPage />,
   settings: () => <SettingsPage />,
 };
 

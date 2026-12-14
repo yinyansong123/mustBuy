@@ -3,7 +3,8 @@ import { validateCategory } from './category';
 import { compactLocalDate } from './date';
 import { isIsoString, isRecord } from './text';
 import { validateTransaction } from './transaction';
-import type { Account, Backup, Category, Transaction, ValidationResult } from './types';
+import type { Account, Backup, Category, Transaction, ValidationResult, Wish } from './types';
+import { validateWish } from './wish';
 
 export const BACKUP_APP = 'mustbuy';
 export const BACKUP_VERSION = 1;
@@ -15,9 +16,10 @@ export function createBackup(
   accounts: readonly Account[],
   categories: readonly Category[],
   transactions: readonly Transaction[],
+  wishes: readonly Wish[],
   now: Date,
 ): Backup {
-  return { app: BACKUP_APP, version: BACKUP_VERSION, exportedAt: now.toISOString(), accounts, categories, transactions };
+  return buildBackup(now.toISOString(), accounts, categories, transactions, wishes);
 }
 
 /** 序列化备份为 JSON 文本 */
@@ -78,6 +80,22 @@ function validateTransactionsList(
   return { ok: true, value: result };
 }
 
+/** 逐个校验心愿，并检查 id 不重复；旧备份没有该字段，视为空列表 */
+function validateWishesList(list: unknown): ValidationResult<readonly Wish[]> {
+  if (list === undefined) return { ok: true, value: [] };
+  if (!Array.isArray(list)) return fail('心愿列表格式不正确');
+  const seen = new Set<string>();
+  const result: Wish[] = [];
+  for (const [i, item] of list.entries()) {
+    const r = validateWish(item);
+    if (!r.ok) return fail(`第 ${i + 1} 个心愿：${r.error}`);
+    if (seen.has(r.value.id)) return fail(`第 ${i + 1} 个心愿：id 重复`);
+    seen.add(r.value.id);
+    result.push(r.value);
+  }
+  return { ok: true, value: result };
+}
+
 /** 校验任意值是否为合法备份；通过时返回去除多余字段后的规范备份 */
 export function validateBackup(value: unknown): ValidationResult<Backup> {
   if (!isRecord(value)) return fail('文件内容不是有效的备份');
@@ -90,9 +108,11 @@ export function validateBackup(value: unknown): ValidationResult<Backup> {
   if (!categories.ok) return categories;
   const transactions = validateTransactionsList(value.transactions, accounts.value, categories.value);
   if (!transactions.ok) return transactions;
+  const wishes = validateWishesList(value.wishes);
+  if (!wishes.ok) return wishes;
   return {
     ok: true,
-    value: buildBackup(value.exportedAt, accounts.value, categories.value, transactions.value),
+    value: buildBackup(value.exportedAt, accounts.value, categories.value, transactions.value, wishes.value),
   };
 }
 
@@ -101,7 +121,8 @@ const buildBackup = (
   accounts: readonly Account[],
   categories: readonly Category[],
   transactions: readonly Transaction[],
-): Backup => ({ app: BACKUP_APP, version: BACKUP_VERSION, exportedAt, accounts, categories, transactions });
+  wishes: readonly Wish[],
+): Backup => ({ app: BACKUP_APP, version: BACKUP_VERSION, exportedAt, accounts, categories, transactions, wishes });
 
 /** 解析 JSON 文本并校验 */
 export function parseBackup(text: string): ValidationResult<Backup> {

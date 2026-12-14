@@ -61,6 +61,25 @@ export interface Transaction {
   readonly updatedAt: string;
 }
 
+/** 心愿状态：待决定 / 已买 / 已放弃 */
+export const WISH_STATUSES = ['pending', 'bought', 'abandoned'] as const;
+export type WishStatus = (typeof WISH_STATUSES)[number];
+
+/** 心愿：临时想买的东西，先记下来冷静一段时间再决定 */
+export interface Wish {
+  readonly id: string;
+  readonly name: string;
+  /** 预估价格，正整数分；未填写为 null */
+  readonly estimatedCents: number | null;
+  /** 备注，≤200 字；为空时省略 */
+  readonly note?: string;
+  readonly status: WishStatus;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  /** 变为已买/已放弃的时间；待决定时为 null */
+  readonly resolvedAt: string | null;
+}
+
 /** 元数据 */
 export interface Meta {
   readonly lastBackupAt: string | null;
@@ -74,6 +93,8 @@ export interface Backup {
   readonly accounts: readonly Account[];
   readonly categories: readonly Category[];
   readonly transactions: readonly Transaction[];
+  /** 导入旧备份时缺省视为空；输出的备份始终包含 */
+  readonly wishes: readonly Wish[];
 }
 
 /** 校验结果 */

@@ -2,6 +2,8 @@ import type { LocalDate } from './types';
 
 const LOCAL_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
+const MS_PER_DAY = 86_400_000;
+
 const pad2 = (n: number): string => String(n).padStart(2, '0');
 
 /** 将 Date 按设备本地时区转换为 YYYY-MM-DD，禁止用 UTC 截断 */
@@ -29,6 +31,13 @@ export function parseLocalDate(s: LocalDate): readonly [number, number, number] 
   if (!isValidLocalDate(s)) throw new Error(`非法日期：${s}`);
   const [y, m, d] = s.split('-').map(Number) as [number, number, number];
   return [y, m, d];
+}
+
+/** 两个本地日期相差的日历天数（end − start，可为负）；按 UTC 日序号计算，不受夏令时影响 */
+export function daysBetweenLocalDates(start: LocalDate, end: LocalDate): number {
+  const [sy, sm, sd] = parseLocalDate(start);
+  const [ey, em, ed] = parseLocalDate(end);
+  return Math.round((Date.UTC(ey, em - 1, ed) - Date.UTC(sy, sm - 1, sd)) / MS_PER_DAY);
 }
 
 /** 某月（1–12）的天数 */

@@ -1,4 +1,4 @@
-import type { Account, Category, Transaction } from './types';
+import type { Account, Category, Transaction, Wish } from './types';
 
 /** 构造测试用账户 */
 export function makeAccount(overrides: Partial<Account> = {}): Account {
@@ -42,6 +42,20 @@ export function makeTransaction(overrides: Partial<Transaction> = {}): Transacti
     categoryId: 'cat1',
     createdAt: '2024-01-01T00:00:00.000Z',
     updatedAt: '2024-01-01T00:00:00.000Z',
+    ...overrides,
+  };
+}
+
+/** 构造测试用心愿，默认是一条待决定、有预估价的心愿 */
+export function makeWish(overrides: Partial<Wish> = {}): Wish {
+  return {
+    id: 'wish1',
+    name: '机械键盘',
+    estimatedCents: 59900,
+    status: 'pending',
+    createdAt: '2024-01-01T00:00:00.000Z',
+    updatedAt: '2024-01-01T00:00:00.000Z',
+    resolvedAt: null,
     ...overrides,
   };
 }

@@ -15,7 +15,7 @@ function formatLastBackup(lastBackupAt: string | null): string {
 
 /** 完整数据备份的导出与导入（整体覆盖，需二次确认）（SPEC §4.6、§6.5） */
 export function BackupTools() {
-  const { accounts, categories, transactions, lastBackupAt, actions } = useAppData();
+  const { accounts, categories, transactions, wishes, lastBackupAt, actions } = useAppData();
   const toast = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -27,7 +27,7 @@ export function BackupTools() {
     setExporting(true);
     try {
       const now = new Date();
-      const backup = createBackup(accounts, categories, transactions, now);
+      const backup = createBackup(accounts, categories, transactions, wishes, now);
       downloadJson(backupFileName(now), serializeBackup(backup));
       await actions.markBackedUp(now);
       toast('已导出备份');

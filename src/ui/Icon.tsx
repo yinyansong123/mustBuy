@@ -5,6 +5,7 @@ export type IconName =
   | 'home'
   | 'chart'
   | 'wallet'
+  | 'heart'
   | 'settings'
   | 'close'
   | 'edit'
@@ -46,6 +47,7 @@ const ICONS: Readonly<Record<IconName, (tint: TintProps) => JSX.Element>> = {
       <circle cx="15.5" cy="13.5" r="1" fill="currentColor" stroke="none" />
     </>
   ),
+  heart: (t) => <path d="M12 20s-7-4.35-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.65-7 10-7 10z" {...t} />,
   settings: (t) => (
     <>
       <path d="M4 7h8M18 7h2M4 17h2M12 17h8" />

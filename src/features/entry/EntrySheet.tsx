@@ -28,6 +28,14 @@ interface EntrySheetProps {
   readonly onSaved?: () => void;
   /** 传入已有交易即进入编辑模式：打开时预填各字段，提交时携带原 id 更新原记录 */
   readonly editing?: Transaction | null;
+  /** 新建模式下的预填内容（如心愿「买了」带入名称与预估价格）；编辑模式下忽略 */
+  readonly prefill?: EntryPrefill;
+}
+
+export interface EntryPrefill {
+  readonly note?: string;
+  /** 预填金额（分）；有预填金额时不自动聚焦金额框 */
+  readonly amountCents?: number | null;
 }
 
 const TYPE_OPTIONS: readonly { readonly value: TransactionType; readonly label: string }[] = [
@@ -37,7 +45,7 @@ const TYPE_OPTIONS: readonly { readonly value: TransactionType; readonly label: 
 ];
 
 /** 记一笔：全屏 Sheet，类型三段式切换 + 金额输入（与账户页起始余额输入一致）+ 随类型变化的分类/账户选择（SPEC §6.2） */
-export function EntrySheet({ open, onClose, onSaved, editing = null }: EntrySheetProps) {
+export function EntrySheet({ open, onClose, onSaved, editing = null, prefill }: EntrySheetProps) {
   const { accounts, categories, actions } = useAppData();
   const [type, setType] = useState<TransactionType>('expense');
   const [amountInput, setAmountInput] = useState('');
@@ -52,6 +60,7 @@ export function EntrySheet({ open, onClose, onSaved, editing = null }: EntryShee
   const amountRef = useRef<HTMLInputElement>(null);
   const memoryRef = useRef<LastUsed>(loadLastUsed(getBrowserStore()));
   const isEditing = editing !== null;
+  const hasPrefillAmount = !isEditing && typeof prefill?.amountCents === 'number' && prefill.amountCents > 0;
 
   // 每次打开都重置为一个全新的草稿：编辑时预填原记录，新建时采用上次使用的账户/分类
   useEffect(() => {
@@ -72,18 +81,18 @@ export function EntrySheet({ open, onClose, onSaved, editing = null }: EntryShee
     memoryRef.current = loadLastUsed(getBrowserStore());
     const defaults = resolveDefaults(accounts, categories, memoryRef.current, 'expense');
     setType('expense');
-    setAmountInput('');
+    setAmountInput(hasPrefillAmount ? centsToYuanInput(prefill?.amountCents ?? 0) : '');
     setCategoryId(defaults.categoryId);
     setAccountId(defaults.accountId);
     setToAccountId(null);
     setDate(todayRef.current);
-    setNote('');
+    setNote(prefill?.note ? truncateGraphemes(prefill.note, NOTE_MAX) : '');
     // 只在「打开」这一刻重置（依赖仅为 open），账户列表变化不应打断用户正在填写的草稿
   }, [open]);
 
-  // 新建时在面板入场动画结束后聚焦金额框；编辑时不抢焦点
+  // 新建时在面板入场动画结束后聚焦金额框；编辑或金额已预填时不抢焦点
   useEffect(() => {
-    if (!open || isEditing) return undefined;
+    if (!open || isEditing || hasPrefillAmount) return undefined;
     const timer = setTimeout(() => amountRef.current?.focus({ preventScroll: true }), AUTOFOCUS_DELAY_MS);
     return () => clearTimeout(timer);
   }, [open]);

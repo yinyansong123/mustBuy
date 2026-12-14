@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeAccount, makeCategory, makeTransaction } from './test-fixtures';
+import { makeAccount, makeCategory, makeTransaction, makeWish } from './test-fixtures';
 import { backupFileName, createBackup, parseBackup, serializeBackup, validateBackup } from './backup';
 
 const accounts = [makeAccount({ id: 'cash' }), makeAccount({ id: 'card', archived: true })];
@@ -8,8 +8,12 @@ const transactions = [
   makeTransaction({ id: 't1', accountId: 'cash', categoryId: 'dining' }),
   makeTransaction({ id: 't2', type: 'transfer', accountId: 'cash', toAccountId: 'card', categoryId: undefined }),
 ];
+const wishes = [
+  makeWish({ id: 'w1' }),
+  makeWish({ id: 'w2', status: 'abandoned', resolvedAt: '2024-02-01T00:00:00.000Z', estimatedCents: null, note: '算了' }),
+];
 const now = new Date(2024, 0, 9, 22, 30);
-const backup = createBackup(accounts, categories, transactions, now);
+const backup = createBackup(accounts, categories, transactions, wishes, now);
 
 describe('backup round trip', () => {
   it('serializes and parses back to identical data', () => {
@@ -21,13 +25,54 @@ describe('backup round trip', () => {
   });
 
   it('accepts empty data', () => {
-    expect(validateBackup(createBackup([], [], [], now)).ok).toBe(true);
+    expect(validateBackup(createBackup([], [], [], [], now)).ok).toBe(true);
   });
 
   it('allows a transaction to reference an account that is archived in the backup', () => {
     const historical = makeTransaction({ id: 'th', accountId: 'card', categoryId: 'dining' });
-    const r = validateBackup(createBackup(accounts, categories, [historical], now));
+    const r = validateBackup(createBackup(accounts, categories, [historical], [], now));
     expect(r.ok).toBe(true);
+  });
+
+  it('carries wishes through serialization', () => {
+    const r = parseBackup(serializeBackup(backup));
+    expect(r.ok && r.value.wishes).toEqual(wishes);
+  });
+});
+
+describe('validateBackup with wishes', () => {
+  const raw = JSON.parse(serializeBackup(backup)) as Record<string, unknown>;
+
+  it('accepts an old backup without wishes and outputs an empty list', () => {
+    const { wishes: _omitted, ...legacy } = raw;
+    const r = validateBackup(legacy);
+    expect(r.ok && r.value.wishes).toEqual([]);
+    expect(r.ok && r.value.version).toBe(1);
+  });
+
+  it('accepts an empty wishes array', () => {
+    const r = validateBackup({ ...raw, wishes: [] });
+    expect(r.ok && r.value.wishes).toEqual([]);
+  });
+
+  it.each([
+    ['wishes not an array', { wishes: {} }],
+    ['wishes null', { wishes: null }],
+    ['wish not an object', { wishes: [1] }],
+    ['wish with empty name', { wishes: [{ ...wishes[0], name: '' }] }],
+    ['wish with unknown status', { wishes: [{ ...wishes[0], status: 'maybe' }] }],
+    ['pending wish with resolvedAt', { wishes: [{ ...wishes[0], resolvedAt: '2024-02-01T00:00:00.000Z' }] }],
+    ['duplicate wish id', { wishes: [wishes[0], wishes[0]] }],
+  ])('rejects %s', (_, patch) => {
+    const r = validateBackup({ ...raw, ...patch });
+    expect(r.ok).toBe(false);
+  });
+
+  it('reports the position and reason in Chinese', () => {
+    const bad = validateBackup({ ...raw, wishes: [wishes[0], { ...wishes[1], name: '' }] });
+    expect(!bad.ok && bad.error).toBe('第 2 个心愿：名称需为 1–40 字');
+    const dup = validateBackup({ ...raw, wishes: [wishes[0], wishes[0]] });
+    expect(!dup.ok && dup.error).toBe('第 2 个心愿：id 重复');
   });
 });
 

@@ -1,7 +1,7 @@
 import { Icon, type IconName } from './Icon';
 import './tabbar.css';
 
-export type TabKey = 'home' | 'stats' | 'accounts' | 'settings';
+export type TabKey = 'home' | 'stats' | 'accounts' | 'wishes' | 'settings';
 
 interface TabDef {
   readonly key: TabKey;
@@ -13,6 +13,7 @@ const TABS: readonly TabDef[] = [
   { key: 'home', label: '首页', icon: 'home' },
   { key: 'stats', label: '统计', icon: 'chart' },
   { key: 'accounts', label: '账户', icon: 'wallet' },
+  { key: 'wishes', label: '心愿', icon: 'heart' },
   { key: 'settings', label: '设置', icon: 'settings' },
 ];
 
@@ -21,7 +22,7 @@ interface TabBarProps {
   readonly onChange: (tab: TabKey) => void;
 }
 
-/** 底部标签栏：首页 / 统计 / 账户 / 设置，内部 state 切换，不依赖路由库 */
+/** 底部标签栏：首页 / 统计 / 账户 / 心愿 / 设置，内部 state 切换，不依赖路由库 */
 export function TabBar({ active, onChange }: TabBarProps) {
   return (
     <nav class="tabbar" aria-label="主导航">

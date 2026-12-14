@@ -5,20 +5,28 @@ import * as repo from '../data';
 import {
   applyAccountDraft,
   applyCategoryDraft,
+  applyWishDraft,
   createAccount,
   createCategory,
+  createWish,
   generateId,
   isRecord,
   nextAccountOrder,
   nextCategoryOrder,
+  reopenWish,
+  resolveWish,
   validateAccountDraft,
   validateCategoryDraft,
   validateRestoredTransaction,
   validateTransaction,
+  validateWish,
+  validateWishDraft,
   type Account,
   type Backup,
   type Category,
   type Transaction,
+  type Wish,
+  type WishStatus,
 } from '../domain';
 import { requestPersistentStorage } from '../pwa';
 import { useToast } from '../ui/Toast';
@@ -46,6 +54,15 @@ export interface AppActions {
   readonly deleteCategory: (id: string) => Promise<boolean>;
   readonly setCategoryArchived: (id: string, archived: boolean) => Promise<boolean>;
   readonly reorderCategories: (orderedIds: readonly string[]) => Promise<void>;
+  /** 新建或编辑一个心愿：内部走 validateWishDraft 校验；draft 带 id 且已存在时为编辑，
+   * 校验失败会 toast 具体原因并返回 false，不写入数据库。 */
+  readonly saveWish: (draft: unknown) => Promise<boolean>;
+  /** 变更心愿状态：pending 撤回为待决定，bought/abandoned 标记处理时间；
+   * 心愿不存在时 toast 并返回 false，状态未变化时不写库直接返回 true。 */
+  readonly setWishStatus: (id: string, status: WishStatus) => Promise<boolean>;
+  readonly deleteWish: (id: string) => Promise<boolean>;
+  /** 撤销删除：原样写回已删除的心愿（保留 id 与各时间戳）；数据不合法时 toast 并返回 false */
+  readonly restoreWish: (wish: Wish) => Promise<boolean>;
   readonly markBackedUp: (at: Date) => Promise<void>;
   /** 用备份整体替换现有数据，调用方需先自行用 domain.validateBackup 校验 */
   readonly restoreBackup: (backup: Backup) => Promise<boolean>;
@@ -58,6 +75,7 @@ export interface AppData {
   readonly accounts: readonly Account[];
   readonly categories: readonly Category[];
   readonly transactions: readonly Transaction[];
+  readonly wishes: readonly Wish[];
   readonly lastBackupAt: string | null;
   readonly actions: AppActions;
 }
@@ -66,23 +84,25 @@ interface Snapshot {
   readonly accounts: readonly Account[];
   readonly categories: readonly Category[];
   readonly transactions: readonly Transaction[];
+  readonly wishes: readonly Wish[];
   readonly lastBackupAt: string | null;
 }
 
-const EMPTY: Snapshot = { accounts: [], categories: [], transactions: [], lastBackupAt: null };
+const EMPTY: Snapshot = { accounts: [], categories: [], transactions: [], wishes: [], lastBackupAt: null };
 
 const AppDataContext = createContext<AppData | null>(null);
 
 /** 一次性载入全部快照；载入前确保默认分类已写入（首次使用场景） */
 async function loadSnapshot(): Promise<Snapshot> {
   await repo.ensureSeeded();
-  const [accounts, categories, transactions, lastBackupAt] = await Promise.all([
+  const [accounts, categories, transactions, wishes, lastBackupAt] = await Promise.all([
     repo.listAccounts(),
     repo.listCategories(),
     repo.listTransactions(),
+    repo.listWishes(),
     repo.getMeta('lastBackupAt'),
   ]);
-  return { accounts, categories, transactions, lastBackupAt };
+  return { accounts, categories, transactions, wishes, lastBackupAt };
 }
 
 function upsertById<T extends { readonly id: string }>(list: readonly T[], item: T): readonly T[] {
@@ -101,7 +121,7 @@ function errorMessage(err: unknown, fallback: string): string {
 }
 
 /**
- * 应用数据：一次性载入账户/分类/交易到内存快照；所有写操作统一为先等待数据库写入成功、
+ * 应用数据：一次性载入账户/分类/交易/心愿到内存快照；所有写操作统一为先等待数据库写入成功、
  * 再更新内存快照，写入失败时通过 reload 从数据库重新载入以保持内存快照与数据库一致，
  * 并通过 toast 提示具体失败原因。
  */
@@ -300,6 +320,58 @@ function createActions({ commit, read, guard, reload, toast }: ActionDeps): AppA
     reorderCategories: async (orderedIds) => {
       const written = await guard(() => repo.updateCategoryOrder(orderedIds), '调整顺序失败，请再试一次');
       await refreshAfterWrite(written);
+    },
+
+    saveWish: async (draft) => {
+      const parsed = validateWishDraft(draft);
+      if (!parsed.ok) {
+        toast(parsed.error);
+        return false;
+      }
+      const now = new Date();
+      const existingId = isRecord(draft) && typeof draft.id === 'string' ? draft.id : undefined;
+      const existing = existingId ? read().wishes.find((w) => w.id === existingId) : undefined;
+      const wish = existing
+        ? applyWishDraft(existing, parsed.value, now)
+        : createWish(parsed.value, { id: generateId(), now });
+      return guard(async () => {
+        await repo.saveWish(wish);
+        commit((s) => ({ ...s, wishes: upsertById(s.wishes, wish) }));
+      }, '保存心愿失败，请再试一次');
+    },
+
+    setWishStatus: async (id, status) => {
+      const existing = read().wishes.find((w) => w.id === id);
+      if (!existing) {
+        toast('心愿不存在或已被删除');
+        return false;
+      }
+      if (existing.status === status) return true;
+      const now = new Date();
+      const next = status === 'pending' ? reopenWish(existing, now) : resolveWish(existing, status, now);
+      return guard(async () => {
+        await repo.saveWish(next);
+        commit((s) => ({ ...s, wishes: upsertById(s.wishes, next) }));
+      }, '操作失败，请再试一次');
+    },
+
+    deleteWish: (id) =>
+      guard(async () => {
+        await repo.deleteWish(id);
+        commit((s) => ({ ...s, wishes: removeById(s.wishes, id) }));
+      }, '删除心愿失败，请再试一次'),
+
+    restoreWish: async (wish) => {
+      const result = validateWish(wish);
+      if (!result.ok) {
+        toast(`无法撤销：${result.error}`);
+        return false;
+      }
+      const restored = result.value;
+      return guard(async () => {
+        await repo.saveWish(restored);
+        commit((s) => ({ ...s, wishes: upsertById(s.wishes, restored) }));
+      }, '撤销失败，请再试一次');
     },
 
     markBackedUp: async (at) => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   compactLocalDate,
+  daysBetweenLocalDates,
   daysInMonth,
   isInMonth,
   isValidLocalDate,
@@ -96,5 +97,23 @@ describe('recentMonths', () => {
     expect(recentMonths(1, new Date(2024, 5, 1))).toEqual([{ year: 2024, month: 6 }]);
     expect(recentMonths(0, new Date(2024, 5, 1))).toEqual([]);
     expect(recentMonths(-1, new Date(2024, 5, 1))).toEqual([]);
+  });
+});
+
+describe('daysBetweenLocalDates', () => {
+  it('counts calendar days across month and leap-year boundaries', () => {
+    expect(daysBetweenLocalDates('2024-01-30', '2024-03-01')).toBe(31);
+    expect(daysBetweenLocalDates('2023-01-30', '2023-03-01')).toBe(30);
+    expect(daysBetweenLocalDates('2023-12-31', '2024-01-01')).toBe(1);
+  });
+
+  it('is zero for the same day and negative when end precedes start', () => {
+    expect(daysBetweenLocalDates('2024-05-05', '2024-05-05')).toBe(0);
+    expect(daysBetweenLocalDates('2024-05-06', '2024-05-05')).toBe(-1);
+  });
+
+  it('is unaffected by daylight saving shifts', () => {
+    expect(daysBetweenLocalDates('2024-03-09', '2024-03-11')).toBe(2);
+    expect(daysBetweenLocalDates('2024-10-31', '2024-11-04')).toBe(4);
   });
 });
