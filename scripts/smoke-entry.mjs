@@ -93,13 +93,11 @@ async function main() {
     await expenseSegment.waitFor();
     assert((await expenseSegment.getAttribute('aria-checked')) === 'true', '默认应选中「支出」');
 
-    // 5. 输入金额 128.50（小数点按键的无障碍名称是「小数点」，不是视觉上的「.」）
-    for (const key of ['1', '2', '8', '小数点', '5', '0']) {
-      await page.getByRole('button', { name: key, exact: true }).click();
-    }
-    const amountText = await page.locator('.entry-amount').innerText();
-    assert(amountText.replace(/\s/g, '') === '¥128.50', `金额显示应为 ¥128.50，实际为 ${amountText}`);
-    process.stdout.write('✓ 金额输入正确：¥128.50\n');
+    // 5. 输入金额 128.50（与账户页起始余额输入一致：普通文本框，直接 fill）
+    const amountField = page.locator('.entry-amount-input');
+    await amountField.fill('128.5');
+    assert((await amountField.inputValue()) === '128.5', '金额输入框的值应为 128.5');
+    process.stdout.write('✓ 金额输入正确：128.5\n');
 
     // 6. 选择一个预置分类（餐饮）
     const diningCategory = page.getByRole('radio', { name: /餐饮/ });
@@ -112,8 +110,8 @@ async function main() {
     assert((await accountChip.getAttribute('aria-checked')) === 'true', '「测试钱包」账户应被选中');
     process.stdout.write('✓ 分类与账户已选择\n');
 
-    // 8. 点击完成保存
-    const doneButton = page.locator('.numpad-done');
+    // 8. 点击完成保存（固定在 Sheet 底部的独立按钮，与金额输入框无关）
+    const doneButton = page.locator('.sheet-foot button', { hasText: '完成' });
     assert(!(await doneButton.isDisabled()), '完成按钮此时应为可点击状态');
     await doneButton.click();
 

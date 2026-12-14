@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { NOTE_MAX, toLocalDate, truncateGraphemes, yuanToCents, type LocalDate, type TransactionType } from '../../domain';
 import { useAppData } from '../../state/AppData';
 import { AccountPicker } from '../../ui/AccountPicker';
+import { Button } from '../../ui/Button';
 import { CategoryGrid } from '../../ui/CategoryGrid';
-import { NumPad, type NumPadKey } from '../../ui/NumPad';
 import { SegmentedControl } from '../../ui/SegmentedControl';
 import { Sheet } from '../../ui/Sheet';
 import './entry.css';
@@ -21,18 +21,7 @@ const TYPE_OPTIONS: readonly { readonly value: TransactionType; readonly label: 
   { value: 'transfer', label: '转账' },
 ];
 
-/** 按金额输入规则（整数位任意、小数位至多 2 位）追加一次按键，与 domain.yuanToCents 的合法格式保持一致 */
-function appendKey(buffer: string, key: NumPadKey): string {
-  if (key === 'backspace') return buffer.slice(0, -1);
-  if (key === '.') return buffer.includes('.') ? buffer : buffer === '' ? '0.' : `${buffer}.`;
-  const dotIndex = buffer.indexOf('.');
-  if (dotIndex >= 0 && buffer.length - dotIndex - 1 >= 2) return buffer; // 小数位已达 2 位
-  if (buffer === '0') return key === '0' ? buffer : key; // 替换多余的前导 0
-  if (buffer.length >= 12) return buffer; // 防止无意义的超长输入
-  return buffer + key;
-}
-
-/** 记一笔：全屏 Sheet，类型三段式切换 + 数字键盘 + 随类型变化的分类/账户选择（SPEC §6.2） */
+/** 记一笔：全屏 Sheet，类型三段式切换 + 金额输入（与账户页起始余额输入一致）+ 随类型变化的分类/账户选择（SPEC §6.2） */
 export function EntrySheet({ open, onClose, onSaved }: EntrySheetProps) {
   const { accounts, categories, actions } = useAppData();
   const [type, setType] = useState<TransactionType>('expense');
@@ -74,8 +63,8 @@ export function EntrySheet({ open, onClose, onSaved }: EntrySheetProps) {
     setToAccountId(null);
   }
 
-  function handleKeyPress(key: NumPadKey) {
-    setAmountInput((prev) => appendKey(prev, key));
+  function handleAmountInput(e: Event) {
+    setAmountInput((e.currentTarget as HTMLInputElement).value);
   }
 
   function handleDateInput(e: Event) {
@@ -110,15 +99,27 @@ export function EntrySheet({ open, onClose, onSaved }: EntrySheetProps) {
       label="记一笔"
       title="记一笔"
       fullscreen
-      footer={<NumPad onKeyPress={handleKeyPress} onDone={handleSubmit} doneDisabled={!canSubmit} />}
+      footer={
+        <Button variant="primary" block disabled={!canSubmit} onClick={() => void handleSubmit()}>
+          完成
+        </Button>
+      }
     >
       <div class="entry">
         <SegmentedControl options={TYPE_OPTIONS} value={type} onChange={handleTypeChange} ariaLabel="选择交易类型" />
 
-        <p class={`entry-amount amount amount--display${amountToneClass}`}>
+        <label class={`entry-amount-field amount amount--display${amountToneClass}`}>
           <span class="entry-amount-sign">¥</span>
-          {amountInput || '0'}
-        </p>
+          <input
+            type="text"
+            inputMode="decimal"
+            class="entry-amount-input"
+            placeholder="0"
+            value={amountInput}
+            onInput={handleAmountInput}
+            aria-label="金额"
+          />
+        </label>
 
         {type === 'transfer' ? (
           <div class="entry-section">

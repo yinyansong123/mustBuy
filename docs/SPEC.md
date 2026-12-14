@@ -138,7 +138,7 @@ balance(account) = initialBalanceCents
 ### 5.1 原则
 - 暖米白卡片 + 深墨绿文字，金额数字是视觉主角：用大字号 + 等宽数字（`tabular-nums`）呈现，颜色语义化（收入墨绿、支出赤陶），而非装饰性配色。
 - 卡片是「账本纸页」：细描边 + 极浅投影，圆角统一但不夸张（卡片 16px、按钮 999px）。
-- 首页统计前置（环形图 + 汇总卡片在最上方），记账动作路径要短（悬浮＋ → 数字键盘 → 2–3 步完成）。
+- 首页统计前置（环形图 + 汇总卡片在最上方），记账动作路径要短（悬浮＋ → 点击金额输入 → 选分类/账户 → 完成）。
 - 禁止：默认模板感的卡片网格、无意义装饰性渐变、千篇一律的色块图标。
 
 ### 5.2 Tokens（定义于 `src/styles/tokens.css`，可微调但须保持方向）
@@ -151,14 +151,13 @@ balance(account) = initialBalanceCents
 
 ### 5.3 动效
 - 记一笔保存成功：悬浮按钮短暂变换为对勾再恢复。
-- 数字键盘按键：按下有轻微缩放反馈（`transform: scale`），不改变布局尺寸。
 - 底部弹层（记一笔、确认框）从下方滑入。
 - 只动画 `transform`/`opacity`；`prefers-reduced-motion: reduce` 时关闭动画。
 
 ### 5.4 iOS 适配
 - `viewport-fit=cover`，使用 `env(safe-area-inset-*)`；`apple-mobile-web-app-capable`、`apple-mobile-web-app-status-bar-style: default`、`apple-touch-icon`（180px）。
 - 禁止双击缩放；`-webkit-tap-highlight-color: transparent`。
-- 点击区域 ≥ 44px；输入框（尤其数字键盘的隐藏 input）字号 ≥ 16px，避免 iOS 自动放大。
+- 点击区域 ≥ 44px；输入框字号 ≥ 16px，避免 iOS 自动放大。
 - 首次加载调用 `navigator.storage.persist()` 争取持久化存储授权（best-effort，不保证成功，不阻塞渲染）。
 
 ## 6. 页面与交互
@@ -174,12 +173,12 @@ balance(account) = initialBalanceCents
 
 ### 6.2 记一笔（全屏 Sheet）
 - 顶部：类型切换（支出 / 收入 / 转账，三段式分段控件）。
-- 中部：大字号金额显示 + 自定义数字键盘（0–9、小数点、删除、完成）。
+- 中部：金额输入框，大字号展示；点击后唤起系统数字键盘输入，与账户页「起始余额」输入框的交互保持一致（原生 `inputMode="decimal"` 文本框，不使用自绘数字键盘），点击输入框以外的区域即收起系统键盘。
 - 下部（随类型变化）：
   - 支出/收入：分类网格（图标 + 名称，横向或网格排列，当前选中高亮）+ 账户选择器。
   - 转账：转出账户选择器 + 转入账户选择器（不可相同）。
 - 底部：日期选择（默认今天，点击可改历史日期，不可选未来）+ 备注输入（单行，≤200 字）。
-- 「完成」按钮：校验通过（复用 `domain/transaction.ts`）才可点击，保存后关闭弹层并回到来源页面。
+- 「完成」按钮：固定在 Sheet 最底部的独立按钮（不随内容滚动，也不属于金额输入框的一部分，是否展开键盘不影响它的位置）。校验通过（复用 `domain/transaction.ts`）才可点击，保存后关闭弹层并回到来源页面。
 
 ### 6.3 统计
 - 月份切换器（左右箭头 + 当前「YYYY年M月」）。

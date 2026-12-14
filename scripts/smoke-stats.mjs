@@ -43,7 +43,7 @@ async function createAccount(page, { name, iconLabel, colorLabel, typeLabel, bal
 /** 切到首页、打开记一笔（首次无交易时走空状态入口「记第一笔」，之后走悬浮按钮）并保存一笔交易
  *  注意：首页本身也有一个同名「切换支出或收入占比」分段控件，记一笔 Sheet 打开后两者同时在 DOM 中，
  *  所以这里的操作统一限定在记一笔 Sheet（dialog）范围内，避免选择器歧义。 */
-async function recordTransaction(page, { type = '支出', amountDigits, category, account }) {
+async function recordTransaction(page, { type = '支出', amount, category, account }) {
   await page.getByRole('button', { name: '首页' }).click();
   const fab = page.locator('.home-fab');
   const firstEntryButton = page.getByText('记第一笔');
@@ -58,14 +58,12 @@ async function recordTransaction(page, { type = '支出', amountDigits, category
   if (type !== '支出') {
     await sheet.getByRole('radio', { name: type, exact: true }).click();
   }
-  for (const key of amountDigits) {
-    await sheet.getByRole('button', { name: key, exact: true }).click();
-  }
+  await sheet.locator('.entry-amount-input').fill(amount);
   if (category) {
     await sheet.getByRole('radio', { name: new RegExp(category) }).click();
   }
   await sheet.getByRole('radio', { name: new RegExp(account) }).click();
-  await sheet.locator('.numpad-done').click();
+  await sheet.locator('.sheet-foot button', { hasText: '完成' }).click();
   await page.waitForSelector('.sheet[aria-label="记一笔"]', { state: 'detached' });
 }
 
@@ -109,10 +107,10 @@ async function main() {
     process.stdout.write('✓ 两个测试账户已创建，初始余额展示正确\n');
 
     // 4. 记 4 笔交易：餐饮 128.50（钱包）、交通 50.00（钱包）、工资收入 2000.00（钱包）、餐饮 30.00（信用卡）
-    await recordTransaction(page, { amountDigits: ['1', '2', '8', '小数点', '5', '0'], category: '餐饮', account: '测试钱包' });
-    await recordTransaction(page, { amountDigits: ['5', '0'], category: '交通', account: '测试钱包' });
-    await recordTransaction(page, { type: '收入', amountDigits: ['2', '0', '0', '0'], category: '工资', account: '测试钱包' });
-    await recordTransaction(page, { amountDigits: ['3', '0'], category: '餐饮', account: '测试信用卡' });
+    await recordTransaction(page, { amount: '128.50', category: '餐饮', account: '测试钱包' });
+    await recordTransaction(page, { amount: '50', category: '交通', account: '测试钱包' });
+    await recordTransaction(page, { type: '收入', amount: '2000', category: '工资', account: '测试钱包' });
+    await recordTransaction(page, { amount: '30', category: '餐饮', account: '测试信用卡' });
     process.stdout.write('✓ 已记录 4 笔交易\n');
 
     // 5. 账户页：手工核算的余额应与 UI 展示一致
