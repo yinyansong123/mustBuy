@@ -50,7 +50,7 @@ export default defineConfig({
     include: ['src/**/*.test.ts'],
     coverage: {
       provider: 'v8',
-      include: ['src/domain/**/*.ts', 'src/data/**/*.ts'],
+      include: ['src/domain/**/*.ts', 'src/data/**/*.ts', 'src/features/**/*.ts', 'src/tabRetention.ts', 'src/clock.ts', 'src/ui/sheetDrag.ts'],
       exclude: [
         'src/**/*.test.ts',
         'src/domain/types.ts',
@@ -64,6 +64,7 @@ export default defineConfig({
       thresholds: {
         'src/domain/**/*.ts': { lines: 80, functions: 80, branches: 80, statements: 80 },
         'src/data/**/*.ts': { lines: 80, functions: 80, branches: 80, statements: 80 },
+        'src/features/**/*.ts': { lines: 80, functions: 80, branches: 80, statements: 80 },
       },
     },
   },

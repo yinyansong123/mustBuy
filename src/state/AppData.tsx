@@ -13,6 +13,7 @@ import {
   nextCategoryOrder,
   validateAccountDraft,
   validateCategoryDraft,
+  validateRestoredTransaction,
   validateTransaction,
   type Account,
   type Backup,
@@ -30,6 +31,9 @@ export interface AppActions {
    * 校验失败会 toast 具体原因并返回 false，不写入数据库。 */
   readonly saveTransaction: (input: unknown) => Promise<boolean>;
   readonly deleteTransaction: (id: string) => Promise<boolean>;
+  /** 撤销删除：原样写回已删除的交易（保留 id 与 createdAt/updatedAt）；账户已归档仍可还原，
+   * 账户或分类已被删除则 toast 具体原因并返回 false。 */
+  readonly restoreTransaction: (tx: Transaction) => Promise<boolean>;
   /** 新建或编辑一个账户：内部走 validateAccountDraft 校验 */
   readonly saveAccount: (draft: unknown) => Promise<boolean>;
   /** 删除账户；若存在关联交易会被拒绝，失败原因（data 层抛出的具体文案）会 toast 展示 */
@@ -213,6 +217,20 @@ function createActions({ commit, read, guard, reload, toast }: ActionDeps): AppA
         await repo.deleteTransaction(id);
         commit((s) => ({ ...s, transactions: removeById(s.transactions, id) }));
       }, '删除失败，请再试一次'),
+
+    restoreTransaction: async (tx) => {
+      const snap = read();
+      const result = validateRestoredTransaction(tx, snap.accounts, snap.categories);
+      if (!result.ok) {
+        toast(result.error);
+        return false;
+      }
+      const restored = result.value;
+      return guard(async () => {
+        await repo.saveTransaction(restored);
+        commit((s) => ({ ...s, transactions: upsertById(s.transactions, restored) }));
+      }, '撤销失败，请再试一次');
+    },
 
     saveAccount: async (draft) => {
       const parsed = validateAccountDraft(draft);

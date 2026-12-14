@@ -12,14 +12,6 @@
   text-align: center;
 }
 
-.accounts-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-}
-
 .accounts-list {
   display: flex;
   flex-direction: column;
@@ -31,9 +23,8 @@
 
 .accounts-card {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
+  align-items: center;
+  overflow: hidden;
   border: 1px solid var(--color-line);
   border-radius: var(--radius-card);
   background: var(--color-card);
@@ -44,10 +35,32 @@
   opacity: 0.72;
 }
 
-.accounts-card-top {
+.accounts-card-body {
   display: flex;
+  min-width: 0;
+  min-height: 44px;
+  flex: 1;
   align-items: center;
   gap: var(--space-3);
+  padding: var(--space-4);
+  text-align: left;
+}
+
+.accounts-card-body--tap {
+  transition: opacity var(--dur-fast) var(--ease-out-expo);
+}
+
+.accounts-card-body--tap:active {
+  opacity: 0.6;
+}
+
+.accounts-chevron {
+  display: grid;
+  flex-shrink: 0;
+  margin-right: calc(var(--space-2) * -1);
+  place-items: center;
+  color: var(--color-ink-2);
+  opacity: 0.6;
 }
 
 .accounts-icon {
@@ -62,11 +75,13 @@
 }
 
 .accounts-main {
+  display: block;
   min-width: 0;
   flex: 1;
 }
 
 .accounts-name {
+  display: block;
   overflow: hidden;
   color: var(--color-ink);
   font-size: 0.9375rem;
@@ -76,6 +91,7 @@
 }
 
 .accounts-type {
+  display: block;
   margin-top: 2px;
   font-size: var(--text-xs);
 }
@@ -98,19 +114,10 @@
   font-weight: 600;
 }
 
-.accounts-actions {
+.accounts-reorder {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--color-line);
-}
-
-.accounts-reorder,
-.accounts-ops {
-  display: flex;
-  gap: 2px;
+  flex-shrink: 0;
+  padding-right: var(--space-2);
 }
 
 .accounts-empty {
@@ -122,9 +129,9 @@
   text-align: center;
 }
 
-.accounts-empty-emoji {
+.accounts-empty-icon {
   margin-bottom: var(--space-2);
-  font-size: 2.5rem;
+  color: var(--color-ink-2);
 }
 
 .accounts-empty-title {
@@ -143,6 +150,16 @@
   font-size: var(--text-sm);
   font-weight: 650;
   letter-spacing: 0.03em;
+}
+
+/* 编辑表单底部的次要操作：归档 / 删除 */
+.accounts-secondary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-line);
 }
 
 /* 新建 / 编辑账户表单 */

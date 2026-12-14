@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { moveCategory, sortCategoriesByOrder, type Category, type CategoryKind } from '../../domain';
 import { useAppData } from '../../state/AppData';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
+import { Icon } from '../../ui/Icon';
 import { SegmentedControl } from '../../ui/SegmentedControl';
 import { colorToken } from '../../ui/colorToken';
 import { CategoryEditSheet } from './CategoryEditSheet';
@@ -40,7 +41,7 @@ export function CategorySection() {
       <div class="settings-card-head">
         <h2 class="settings-card-title">分类管理</h2>
         <button type="button" class="icon-btn" aria-label="新增分类" onClick={() => setEditTarget(null)}>
-          ＋
+          <Icon name="plus" />
         </button>
       </div>
 
@@ -70,7 +71,7 @@ export function CategorySection() {
                   disabled={index === 0}
                   onClick={() => void handleMove(category.id, -1)}
                 >
-                  ↑
+                  <Icon name="arrow-up" size={20} />
                 </button>
                 <button
                   type="button"
@@ -79,10 +80,10 @@ export function CategorySection() {
                   disabled={index === list.length - 1}
                   onClick={() => void handleMove(category.id, 1)}
                 >
-                  ↓
+                  <Icon name="arrow-down" size={20} />
                 </button>
                 <button type="button" class="icon-btn" aria-label="编辑" onClick={() => setEditTarget(category)}>
-                  ✎
+                  <Icon name="edit" size={20} />
                 </button>
                 <button
                   type="button"
@@ -90,11 +91,11 @@ export function CategorySection() {
                   aria-label={category.archived ? '取消归档' : '归档'}
                   onClick={() => void actions.setCategoryArchived(category.id, !category.archived)}
                 >
-                  {category.archived ? '⤴' : '⤵'}
+                  <Icon name={category.archived ? 'unarchive' : 'archive'} size={20} />
                 </button>
                 {!category.isSystem && (
                   <button type="button" class="icon-btn" aria-label="删除" onClick={() => setPendingDelete(category)}>
-                    🗑
+                    <Icon name="trash" size={20} />
                   </button>
                 )}
               </div>

@@ -45,6 +45,13 @@
 .account-chip.is-selected {
   border-color: var(--chip-color);
   background: color-mix(in srgb, var(--chip-color) 14%, var(--color-card));
+  box-shadow: 0 0 0 1px var(--chip-color);
+}
+
+.account-chip-check {
+  color: var(--chip-color);
+  font-size: 0.875rem;
+  font-weight: 700;
 }
 
 .account-chip:active {

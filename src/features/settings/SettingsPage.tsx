@@ -1,3 +1,4 @@
+import { PageHeader } from '../../ui/PageHeader';
 import { AboutSection } from './AboutSection';
 import { CategorySection } from './CategorySection';
 import { DataSection } from './DataSection';
@@ -7,7 +8,7 @@ import './settings.css';
 export function SettingsPage() {
   return (
     <div class="settings-page">
-      <h1 class="page-title">设置</h1>
+      <PageHeader title="设置" />
       <CategorySection />
       <DataSection />
       <AboutSection />

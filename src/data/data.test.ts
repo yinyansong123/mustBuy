@@ -131,6 +131,24 @@ describe('transactions repository', () => {
   });
 });
 
+describe('transaction delete then restore', () => {
+  it('writes the original record back with its timestamps and list position', async () => {
+    const original = makeTransaction({
+      id: 't1',
+      date: '2024-01-02',
+      createdAt: '2023-05-01T08:00:00.000Z',
+      updatedAt: '2023-06-01T09:00:00.000Z',
+    });
+    await saveTransaction(original);
+    await saveTransaction(makeTransaction({ id: 't2', date: '2024-01-02', createdAt: '2024-01-02T10:00:00.000Z' }));
+    await deleteTransaction('t1');
+    await saveTransaction(original);
+
+    expect(await getTransaction('t1')).toEqual(original);
+    expect((await listTransactions()).map((t) => t.id)).toEqual(['t2', 't1']);
+  });
+});
+
 describe('saveTransactions (batch import)', () => {
   it('writes every transaction in a single transaction when all are valid', async () => {
     await saveAccount(makeAccount({ id: 'cash' }));

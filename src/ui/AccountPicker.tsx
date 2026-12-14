@@ -13,9 +13,9 @@ interface AccountPickerProps {
   readonly emptyHint?: string;
 }
 
-/** 账户选择器：横向滚动的胶囊列表，仅展示未归档账户 */
+/** 账户选择器：横向滚动的胶囊列表，仅展示未归档账户（已选中的除外） */
 export function AccountPicker({ accounts, selectedId, onSelect, excludeId = null, label, emptyHint = '暂无可选账户' }: AccountPickerProps) {
-  const options = accounts.filter((a) => !a.archived && a.id !== excludeId);
+  const options = accounts.filter((a) => (!a.archived || a.id === selectedId) && a.id !== excludeId);
   return (
     <div class="account-picker">
       <p class="field-label">{label}</p>
@@ -37,6 +37,11 @@ export function AccountPicker({ accounts, selectedId, onSelect, excludeId = null
                 {account.icon}
               </span>
               <span class="account-chip-name">{account.name}</span>
+              {selectedId === account.id && (
+                <span class="account-chip-check" aria-hidden="true">
+                  ✓
+                </span>
+              )}
             </button>
           ))}
         </div>

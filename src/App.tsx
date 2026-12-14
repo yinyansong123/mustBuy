@@ -1,20 +1,45 @@
-import { useState } from 'preact/hooks';
+import type { JSX } from 'preact';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { AccountsPage } from './features/accounts/AccountsPage';
 import { HomePage } from './features/home/HomePage';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { StatsPage } from './features/stats/StatsPage';
 import { AppDataProvider, useAppData } from './state/AppData';
+import { markVisited, scrollFor, withScroll, type ScrollPositions } from './tabRetention';
 import { Button } from './ui/Button';
 import { TabBar, type TabKey } from './ui/TabBar';
 import { ToastProvider } from './ui/Toast';
+import { NowProvider } from './ui/useNow';
+import './app.css';
 
-/** 应用主体：根据加载状态展示重试提示，否则渲染底部 TabBar + 当前 tab 对应页面 */
+const TAB_PAGES: Readonly<Record<TabKey, () => JSX.Element>> = {
+  home: () => <HomePage />,
+  stats: () => <StatsPage />,
+  accounts: () => <AccountsPage />,
+  settings: () => <SettingsPage />,
+};
+
+/** 应用主体：加载失败展示重试；否则底部 TabBar + 各 tab 页面（首次访问时挂载，之后一直保留，仅用 hidden 切换显示） */
 function Shell() {
   const { status, actions } = useAppData();
   const [tab, setTab] = useState<TabKey>('home');
+  const [visited, setVisited] = useState<readonly TabKey[]>(['home']);
+  const scrollPositions = useRef<ScrollPositions>({});
+
+  function handleTabChange(next: TabKey) {
+    if (next === tab) return;
+    scrollPositions.current = withScroll(scrollPositions.current, tab, window.scrollY);
+    setVisited((prev) => markVisited(prev, next));
+    setTab(next);
+  }
+
+  // 目标页取消 hidden 后再恢复其滚动位置（首次访问为 0）
+  useLayoutEffect(() => {
+    window.scrollTo(0, scrollFor(scrollPositions.current, tab));
+  }, [tab]);
 
   return (
-    <>
+    <NowProvider activeKey={tab}>
       <main class="app-shell">
         {status === 'error' && (
           <div class="load-error">
@@ -24,17 +49,15 @@ function Shell() {
             </Button>
           </div>
         )}
-        {status !== 'error' && (
-          <div class="page-enter" key={tab}>
-            {tab === 'home' && <HomePage />}
-            {tab === 'stats' && <StatsPage />}
-            {tab === 'accounts' && <AccountsPage />}
-            {tab === 'settings' && <SettingsPage />}
-          </div>
-        )}
+        {status !== 'error' &&
+          visited.map((key) => (
+            <div key={key} class="tab-page" hidden={key !== tab}>
+              {TAB_PAGES[key]()}
+            </div>
+          ))}
       </main>
-      <TabBar active={tab} onChange={setTab} />
-    </>
+      <TabBar active={tab} onChange={handleTabChange} />
+    </NowProvider>
   );
 }
 

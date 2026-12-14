@@ -109,6 +109,28 @@ function validateCategorizedFields(
   return { ok: true, value: { categoryId: input.categoryId } };
 }
 
+const ACCOUNT_DELETED = '无法撤销：原账户已被删除';
+const CATEGORY_DELETED = '无法撤销：原分类已被删除';
+
+/**
+ * 校验撤销删除时要还原的交易：保留原有 createdAt/updatedAt；
+ * 引用的账户/分类若已被删除则给出明确原因，账户已归档仍允许还原。
+ */
+export function validateRestoredTransaction(
+  tx: Transaction,
+  accounts: readonly Account[],
+  categories: readonly Category[],
+): ValidationResult<Transaction> {
+  const accountExists = (id: string | undefined) => accounts.some((a) => a.id === id);
+  if (!accountExists(tx.accountId)) return fail(ACCOUNT_DELETED);
+  if (tx.type === 'transfer') {
+    if (!accountExists(tx.toAccountId)) return fail(ACCOUNT_DELETED);
+  } else if (!categories.some((c) => c.id === tx.categoryId)) {
+    return fail(CATEGORY_DELETED);
+  }
+  return validateTransaction(tx, accounts, categories, { requireUnarchivedAccounts: false });
+}
+
 /**
  * 交易对某账户的带符号金额：income 为正、expense 为负；
  * transfer 对转出账户为负、对转入账户为正，与账户无关时为 0。

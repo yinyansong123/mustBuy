@@ -1,8 +1,14 @@
 .stats-month-switcher {
   display: flex;
+  min-height: 48px;
   align-items: center;
   justify-content: space-between;
   margin-bottom: var(--space-4);
+}
+
+/* 只有向右的箭头图标，上一月用旋转得到向左 */
+.stats-month-prev .icon {
+  transform: rotate(180deg);
 }
 
 .stats-month-label {
@@ -157,11 +163,21 @@
 }
 
 .stats-detail-row {
+  border-bottom: 1px solid var(--color-line);
+}
+
+.stats-detail-btn {
   display: flex;
+  width: 100%;
+  min-height: 56px;
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--color-line);
+  text-align: left;
+}
+
+.stats-detail-btn:active {
+  background: var(--color-wash);
 }
 
 .stats-detail-row:last-child {
@@ -169,7 +185,9 @@
 }
 
 .stats-detail-main {
+  display: flex;
   min-width: 0;
+  flex-direction: column;
   flex: 1;
 }
 

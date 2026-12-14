@@ -1,44 +1,39 @@
-import { MoneyText } from '../../ui/MoneyText';
 import type { Account, Category, Transaction } from '../../domain';
+import { colorToken } from '../../ui/colorToken';
+import { MoneyText } from '../../ui/MoneyText';
+import { describeTransaction } from '../transactions/describeTransaction';
 import './transactionrow.css';
 
 interface TransactionRowProps {
   readonly transaction: Transaction;
   readonly accounts: readonly Account[];
   readonly categories: readonly Category[];
+  readonly onSelect: (transaction: Transaction) => void;
 }
 
-interface Description {
-  readonly icon: string;
-  readonly title: string;
-}
-
-function describe(tx: Transaction, accounts: readonly Account[], categories: readonly Category[]): Description {
-  if (tx.type === 'transfer') {
-    const from = accounts.find((a) => a.id === tx.accountId)?.name ?? '未知账户';
-    const to = accounts.find((a) => a.id === tx.toAccountId)?.name ?? '未知账户';
-    return { icon: '🔁', title: `${from} → ${to}` };
-  }
-  const category = categories.find((c) => c.id === tx.categoryId);
-  return { icon: category?.icon ?? '📦', title: category?.name ?? '未知分类' };
-}
-
-/** 单条交易行：图标 + 分类或转账说明 + 备注 + 金额（SPEC §6.1） */
-export function TransactionRow({ transaction, accounts, categories }: TransactionRowProps) {
-  const { icon, title } = describe(transaction, accounts, categories);
+/** 单条交易行：分类色图标 + 标题 + 「账户 · 备注」 + 金额；整行可点，进入详情（SPEC §6.1） */
+export function TransactionRow({ transaction, accounts, categories, onSelect }: TransactionRowProps) {
+  const { icon, title, colorKey, accountLabel } = describeTransaction(transaction, accounts, categories);
   const tone = transaction.type === 'transfer' ? 'neutral' : transaction.type;
   const signedCents = transaction.type === 'expense' ? -transaction.amountCents : transaction.amountCents;
+  const secondary = [accountLabel, transaction.note].filter(Boolean).join(' · ');
 
   return (
     <li class="tx-row">
-      <span class="tx-row-icon" aria-hidden="true">
-        {icon}
-      </span>
-      <div class="tx-row-main">
-        <p class="tx-row-title">{title}</p>
-        {transaction.note && <p class="tx-row-note muted">{transaction.note}</p>}
-      </div>
-      <MoneyText cents={tone === 'neutral' ? transaction.amountCents : signedCents} tone={tone} class="tx-row-amount" />
+      <button type="button" class="tx-row-btn" onClick={() => onSelect(transaction)}>
+        <span
+          class="tx-row-icon"
+          aria-hidden="true"
+          style={colorKey ? { '--row-color': colorToken(colorKey) } : undefined}
+        >
+          {icon}
+        </span>
+        <span class="tx-row-main">
+          <span class="tx-row-title">{title}</span>
+          {secondary && <span class="tx-row-note muted">{secondary}</span>}
+        </span>
+        <MoneyText cents={tone === 'neutral' ? transaction.amountCents : signedCents} tone={tone} class="tx-row-amount" />
+      </button>
     </li>
   );
 }

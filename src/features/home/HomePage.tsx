@@ -1,52 +1,47 @@
-import { useMemo, useRef, useState } from 'preact/hooks';
-import { isInMonth, monthCategoryBreakdown, sumCents, type CategoryKind } from '../../domain';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { isInMonth, monthCategoryBreakdown, type CategoryKind, type Transaction } from '../../domain';
 import { useAppData } from '../../state/AppData';
 import { Button } from '../../ui/Button';
 import { colorToken } from '../../ui/colorToken';
-import { DonutChart, type DonutSegment } from '../../ui/DonutChart';
-import { MoneyText } from '../../ui/MoneyText';
-import { SegmentedControl } from '../../ui/SegmentedControl';
+import type { DonutSegment } from '../../ui/DonutChart';
+import { Icon } from '../../ui/Icon';
+import { PageHeader } from '../../ui/PageHeader';
+import { useNow } from '../../ui/useNow';
 import { EntrySheet } from '../entry/EntrySheet';
+import { LedgerSheet } from '../transactions/LedgerSheet';
+import { TransactionDetailSheet } from '../transactions/TransactionDetailSheet';
+import { TransactionGroups } from '../transactions/TransactionGroups';
+import { sumIncomeExpense } from '../transactions/totals';
 import { groupTransactionsByDate } from './groupByDate';
-import { TransactionRow } from './TransactionRow';
+import { HomeBreakdown } from './HomeBreakdown';
+import { HomeSummary } from './HomeSummary';
+import { selectRecentPool } from './recentList';
 import './home.css';
 
-/** 首页最近交易最多展示条数，避免历史较长后列表无限增长 */
-const RECENT_LIMIT = 30;
+/** 首页最近交易最多展示条数，更多记录通过「查看全部账单」查看 */
+const RECENT_LIMIT = 20;
 /** 记一笔保存成功后，悬浮按钮变换为对勾展示的时长（SPEC §5.3） */
 const SAVED_FLASH_MS = 900;
 
-const VIEW_OPTIONS: readonly { readonly value: CategoryKind; readonly label: string }[] = [
-  { value: 'expense', label: '支出' },
-  { value: 'income', label: '收入' },
-];
-
-/** 首页：本月收支汇总卡片 + 分类占比环形图 + 最近交易列表 + 悬浮记一笔入口（SPEC §6.1） */
+/** 首页：本月结余 + 分类占比 + 最近交易 + 悬浮记一笔入口（SPEC §6.1） */
 export function HomePage() {
   const { accounts, categories, transactions } = useAppData();
   const [viewKind, setViewKind] = useState<CategoryKind>('expense');
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [entryOpen, setEntryOpen] = useState(false);
+  const [ledgerOpen, setLedgerOpen] = useState(false);
+  const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
   const [savedFlash, setSavedFlash] = useState(false);
   const flashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  const now = new Date();
+  const now = useNow();
   const year = now.getFullYear();
   const month = now.getMonth() + 1;
 
-  const monthTransactions = useMemo(
-    () => transactions.filter((t) => isInMonth(t.date, year, month)),
+  const { incomeCents, expenseCents } = useMemo(
+    () => sumIncomeExpense(transactions.filter((t) => isInMonth(t.date, year, month))),
     [transactions, year, month],
   );
-  const incomeCents = useMemo(
-    () => sumCents(monthTransactions.filter((t) => t.type === 'income').map((t) => t.amountCents)),
-    [monthTransactions],
-  );
-  const expenseCents = useMemo(
-    () => sumCents(monthTransactions.filter((t) => t.type === 'expense').map((t) => t.amountCents)),
-    [monthTransactions],
-  );
-  const balanceCents = incomeCents - expenseCents;
 
   const breakdown = useMemo(
     () => monthCategoryBreakdown(transactions, categories, year, month, viewKind),
@@ -66,14 +61,22 @@ export function HomePage() {
     [breakdown, categories],
   );
 
-  const recentList = useMemo(() => {
-    if (!selectedCategoryId) return transactions.slice(0, RECENT_LIMIT);
-    return transactions
-      .filter((t) => t.type === viewKind && t.categoryId === selectedCategoryId && isInMonth(t.date, year, month))
-      .slice(0, RECENT_LIMIT);
-  }, [transactions, selectedCategoryId, viewKind, year, month]);
+  const pool = useMemo(
+    () => selectRecentPool(transactions, { kind: viewKind, categoryId: selectedCategoryId, year, month, limit: RECENT_LIMIT }),
+    [transactions, viewKind, selectedCategoryId, year, month],
+  );
+  const groups = useMemo(
+    () => groupTransactionsByDate(pool.slice(0, RECENT_LIMIT), now, pool),
+    [pool, now],
+  );
+  const selectedCategory = categories.find((c) => c.id === selectedCategoryId) ?? null;
+  const hasStaleSelection = selectedCategoryId !== null && selectedCategory === null;
+  const kindLabel = viewKind === 'expense' ? '支出' : '收入';
 
-  const groups = groupTransactionsByDate(recentList, now);
+  // 选中的分类已被删除时清除筛选，避免列表一直为空
+  useEffect(() => {
+    if (hasStaleSelection) setSelectedCategoryId(null);
+  }, [hasStaleSelection]);
 
   function handleViewKindChange(next: CategoryKind) {
     setViewKind(next);
@@ -93,6 +96,7 @@ export function HomePage() {
   if (transactions.length === 0) {
     return (
       <>
+        <PageHeader title="墨账" />
         <section class="home-empty">
           <p class="home-empty-emoji" aria-hidden="true">
             📘
@@ -108,66 +112,50 @@ export function HomePage() {
     );
   }
 
-  const breakdownKindLabel = viewKind === 'expense' ? '支出' : '收入';
-
   return (
     <>
-      <section class="home-summary" aria-label="本月收支汇总">
-        <div class="home-summary-item">
-          <p class="field-label">收入</p>
-          <MoneyText cents={incomeCents} tone="income" size="lg" />
-        </div>
-        <div class="home-summary-item">
-          <p class="field-label">支出</p>
-          <MoneyText cents={expenseCents} tone="expense" size="lg" />
-        </div>
-        <div class="home-summary-item">
-          <p class="field-label">结余</p>
-          <MoneyText cents={balanceCents} tone="auto" size="lg" />
-        </div>
-      </section>
-
-      <section class="home-card home-breakdown" aria-label="本月分类占比">
-        <div class="home-breakdown-head">
-          <h2 class="home-card-title">本月{breakdownKindLabel}占比</h2>
-          <SegmentedControl options={VIEW_OPTIONS} value={viewKind} onChange={handleViewKindChange} ariaLabel="切换支出或收入占比" />
-        </div>
-        <div class="home-breakdown-body">
-          <DonutChart segments={segments} selectedKey={selectedCategoryId} onSegmentClick={handleSegmentClick} />
-          <ul class="home-breakdown-legend">
-            {segments.map((seg) => (
-              <li key={seg.key} class={`home-legend-item${selectedCategoryId === seg.key ? ' is-selected' : ''}`}>
-                <button type="button" class="home-legend-row" onClick={() => handleSegmentClick(seg.key)}>
-                  <span class="home-legend-dot" style={{ background: seg.color }} aria-hidden="true" />
-                  <span class="home-legend-label">{seg.label}</span>
-                  <MoneyText cents={seg.amountCents} class="home-legend-amount" />
-                </button>
-              </li>
-            ))}
-            {segments.length === 0 && <li class="muted home-legend-empty">本月暂无{breakdownKindLabel}记录</li>}
-          </ul>
-        </div>
-      </section>
+      <PageHeader title="墨账" />
+      <HomeSummary month={month} incomeCents={incomeCents} expenseCents={expenseCents} />
+      <HomeBreakdown
+        month={month}
+        viewKind={viewKind}
+        segments={segments}
+        selectedKey={selectedCategoryId}
+        onViewKindChange={handleViewKindChange}
+        onSegmentClick={handleSegmentClick}
+      />
 
       <section class="home-card" aria-label="最近交易">
-        <h2 class="home-card-title">最近交易</h2>
+        <div class="home-recent-head">
+          <h2 class="home-card-title">
+            {selectedCategory ? `${selectedCategory.name} · ${month}月${kindLabel}` : '最近交易'}
+          </h2>
+          {selectedCategory && (
+            <button
+              type="button"
+              class="home-filter-chip"
+              aria-label={`清除筛选：${selectedCategory.name}`}
+              onClick={() => setSelectedCategoryId(null)}
+            >
+              {selectedCategory.name}
+              <Icon name="close" size={16} />
+            </button>
+          )}
+        </div>
         {groups.length === 0 ? (
           <p class="muted home-recent-empty">没有符合筛选条件的记录</p>
         ) : (
-          groups.map((group) => (
-            <div class="home-date-group" key={group.label}>
-              <p class="home-date-label">{group.label}</p>
-              <ul class="home-tx-list">
-                {group.items.map((tx) => (
-                  <TransactionRow key={tx.id} transaction={tx} accounts={accounts} categories={categories} />
-                ))}
-              </ul>
-            </div>
-          ))
+          <div class="home-tx-list">
+            <TransactionGroups groups={groups} accounts={accounts} categories={categories} onSelect={setSelectedTx} />
+          </div>
         )}
+        <button type="button" class="home-ledger-btn" onClick={() => setLedgerOpen(true)}>
+          查看全部账单
+          <Icon name="chevron-right" size={18} />
+        </button>
       </section>
 
-      {/* 为悬浮记一笔按钮预留空间，避免遮挡最后一条交易 */}
+      {/* 为悬浮记一笔按钮预留空间，避免遮挡最后一行与账单入口 */}
       <div class="home-fab-spacer" aria-hidden="true" />
 
       <button
@@ -176,9 +164,11 @@ export function HomePage() {
         aria-label="记一笔"
         onClick={() => setEntryOpen(true)}
       >
-        {savedFlash ? '✓' : '＋'}
+        <Icon name={savedFlash ? 'check' : 'plus'} size={26} />
       </button>
       <EntrySheet open={entryOpen} onClose={() => setEntryOpen(false)} onSaved={handleSaved} />
+      <TransactionDetailSheet tx={selectedTx} onClose={() => setSelectedTx(null)} />
+      <LedgerSheet open={ledgerOpen} onClose={() => setLedgerOpen(false)} />
     </>
   );
 }

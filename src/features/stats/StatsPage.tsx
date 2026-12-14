@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
   isInMonth,
   monthCategoryBreakdown,
@@ -6,13 +6,19 @@ import {
   recentMonths,
   type CategoryKind,
 } from '../../domain';
+import { followCurrentMonth } from '../../clock';
 import { useAppData } from '../../state/AppData';
 import { colorToken } from '../../ui/colorToken';
 import { DonutChart, type DonutSegment } from '../../ui/DonutChart';
+import { Icon } from '../../ui/Icon';
 import { MoneyText } from '../../ui/MoneyText';
+import { PageHeader } from '../../ui/PageHeader';
 import { SegmentedControl } from '../../ui/SegmentedControl';
 import { Sheet } from '../../ui/Sheet';
 import { TrendChart, type TrendPoint } from '../../ui/TrendChart';
+import { useNow } from '../../ui/useNow';
+import type { Transaction } from '../../domain';
+import { TransactionDetailSheet } from '../transactions/TransactionDetailSheet';
 import './stats.css';
 
 /** 近 N 个月收支趋势图展示的月份数（SPEC §6.3） */
@@ -32,13 +38,26 @@ function shiftMonth(year: number, month: number, delta: number): { readonly year
 /** 统计页：月份切换 + 支出/收入占比环形图 + 近 6 个月趋势 + 分类明细（点击展开交易列表）（SPEC §6.3） */
 export function StatsPage() {
   const { accounts, categories, transactions } = useAppData();
-  const now = useMemo(() => new Date(), []);
+  const now = useNow();
 
   const [year, setYear] = useState(() => now.getFullYear());
   const [month, setMonth] = useState(() => now.getMonth() + 1);
   const [viewKind, setViewKind] = useState<CategoryKind>('expense');
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailCategoryId, setDetailCategoryId] = useState<string | null>(null);
+  const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
+
+  // 跨日/跨月后：原本停在当前月则跟进到新的当前月，查看历史月份时不打扰
+  const prevNow = useRef(now);
+  useEffect(() => {
+    if (prevNow.current === now) return;
+    const next = followCurrentMonth({ year, month }, prevNow.current, now);
+    prevNow.current = now;
+    if (next.year === year && next.month === month) return;
+    setYear(next.year);
+    setMonth(next.month);
+    setDetailOpen(false);
+  }, [now]);
 
   const isCurrentMonth = year === now.getFullYear() && month === now.getMonth() + 1;
 
@@ -100,15 +119,16 @@ export function StatsPage() {
 
   return (
     <>
+      <PageHeader title="统计" />
       <section class="stats-month-switcher" aria-label="切换月份">
-        <button type="button" class="icon-btn" aria-label="上一月" onClick={() => goToMonth(-1)}>
-          ‹
+        <button type="button" class="icon-btn stats-month-prev" aria-label="上一月" onClick={() => goToMonth(-1)}>
+          <Icon name="chevron-right" size={20} />
         </button>
-        <p class="stats-month-label">
+        <p class="stats-month-label" aria-live="polite">
           {year}年{month}月
         </p>
         <button type="button" class="icon-btn" aria-label="下一月" disabled={isCurrentMonth} onClick={() => goToMonth(1)}>
-          ›
+          <Icon name="chevron-right" size={20} />
         </button>
       </section>
 
@@ -202,20 +222,23 @@ export function StatsPage() {
               const signedCents = viewKind === 'expense' ? -tx.amountCents : tx.amountCents;
               return (
                 <li key={tx.id} class="stats-detail-row">
-                  <div class="stats-detail-main">
-                    <p class="stats-detail-date">
-                      {tx.date}
-                      {account ? ` · ${account.name}` : ''}
-                    </p>
-                    {tx.note && <p class="muted stats-detail-note">{tx.note}</p>}
-                  </div>
-                  <MoneyText cents={signedCents} tone={viewKind} class="stats-detail-amount" />
+                  <button type="button" class="stats-detail-btn" onClick={() => setSelectedTx(tx)}>
+                    <span class="stats-detail-main">
+                      <span class="stats-detail-date">
+                        {tx.date}
+                        {account ? ` · ${account.name}` : ''}
+                      </span>
+                      {tx.note && <span class="muted stats-detail-note">{tx.note}</span>}
+                    </span>
+                    <MoneyText cents={signedCents} tone={viewKind} class="stats-detail-amount" />
+                  </button>
                 </li>
               );
             })}
           </ul>
         )}
       </Sheet>
+      <TransactionDetailSheet tx={selectedTx} onClose={() => setSelectedTx(null)} />
     </>
   );
 }

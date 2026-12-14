@@ -9,7 +9,7 @@
 }
 
 .segmented-item {
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 12px;
   border-radius: var(--radius-pill);
   color: var(--color-ink-2);
@@ -29,4 +29,12 @@
 
 .segmented-item:active {
   transform: scale(0.97);
+}
+
+.segmented.is-disabled .segmented-item:not(.is-active) {
+  opacity: 0.45;
+}
+
+.segmented.is-disabled .segmented-item:active {
+  transform: none;
 }

@@ -22,6 +22,41 @@
   animation: toast-in var(--dur-normal) var(--ease-out-expo);
 }
 
+.toast--action {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 6px 0 18px;
+  pointer-events: auto;
+}
+
+.toast--action .toast-text {
+  padding: 11px 0;
+}
+
+/* 安静的文字按钮，点击区域 ≥44px */
+.toast-action {
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  font-size: 0.875rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: opacity var(--dur-fast) var(--ease-out-expo);
+}
+
+.toast-action:active {
+  opacity: 0.6;
+}
+
+.toast-action:focus-visible {
+  outline-color: var(--color-on-ink);
+  outline-offset: -2px;
+}
+
 @keyframes toast-in {
   from {
     opacity: 0;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AMOUNT_CENTS_MAX } from './money';
 import { makeAccount, makeCategory, makeTransaction } from './test-fixtures';
-import { NOTE_MAX, signedAmountCents, validateTransaction } from './transaction';
+import { NOTE_MAX, signedAmountCents, validateRestoredTransaction, validateTransaction } from './transaction';
 
 const cash = makeAccount({ id: 'cash', archived: false });
 const card = makeAccount({ id: 'card', archived: false });
@@ -144,5 +144,51 @@ describe('signedAmountCents', () => {
     expect(signedAmountCents(tx, 'cash')).toBe(-500);
     expect(signedAmountCents(tx, 'card')).toBe(500);
     expect(signedAmountCents(tx, 'other')).toBe(0);
+  });
+});
+
+describe('validateRestoredTransaction', () => {
+  const original = makeTransaction({
+    accountId: 'cash',
+    categoryId: 'dining',
+    createdAt: '2023-05-01T08:00:00.000Z',
+    updatedAt: '2023-06-01T09:00:00.000Z',
+  });
+
+  it('restores the transaction keeping its original timestamps', () => {
+    const result = validateRestoredTransaction(original, accounts, categories);
+    expect(result).toEqual({ ok: true, value: original });
+  });
+
+  it('restores onto an archived account (normal validation would reject it)', () => {
+    const tx = makeTransaction({ accountId: 'old', categoryId: 'dining' });
+    expect(validateTransaction(tx, accounts, categories).ok).toBe(false);
+    expect(validateRestoredTransaction(tx, accounts, categories).ok).toBe(true);
+  });
+
+  it('restores a transfer between archived and active accounts', () => {
+    const tx = makeTransaction({ type: 'transfer', accountId: 'old', toAccountId: 'card', categoryId: undefined });
+    expect(validateRestoredTransaction(tx, accounts, categories).ok).toBe(true);
+  });
+
+  it('restores when the category is archived', () => {
+    const archivedCategory = makeCategory({ id: 'gone-soon', kind: 'expense', archived: true });
+    const tx = makeTransaction({ accountId: 'cash', categoryId: 'gone-soon' });
+    expect(validateRestoredTransaction(tx, accounts, [...categories, archivedCategory]).ok).toBe(true);
+  });
+
+  it('fails with a clear reason when the account was deleted', () => {
+    const tx = makeTransaction({ accountId: 'deleted', categoryId: 'dining' });
+    expect(validateRestoredTransaction(tx, accounts, categories)).toEqual({ ok: false, error: '无法撤销：原账户已被删除' });
+  });
+
+  it('fails when the transfer target account was deleted', () => {
+    const tx = makeTransaction({ type: 'transfer', accountId: 'cash', toAccountId: 'deleted', categoryId: undefined });
+    expect(validateRestoredTransaction(tx, accounts, categories)).toEqual({ ok: false, error: '无法撤销：原账户已被删除' });
+  });
+
+  it('fails with a clear reason when the category was deleted', () => {
+    const tx = makeTransaction({ accountId: 'cash', categoryId: 'deleted' });
+    expect(validateRestoredTransaction(tx, accounts, categories)).toEqual({ ok: false, error: '无法撤销：原分类已被删除' });
   });
 });

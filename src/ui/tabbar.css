@@ -23,6 +23,7 @@
 
 /* 点击区域需 ≥44px */
 .tab {
+  position: relative;
   display: flex;
   min-height: 44px;
   flex-direction: column;
@@ -34,12 +35,33 @@
 }
 
 .tab-icon {
-  font-size: 1.25rem;
-  line-height: 1;
+  display: grid;
+  place-items: center;
+  height: 22px;
+}
+
+/* 选中指示条：只用 transform / opacity 过渡 */
+.tab-indicator {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  width: 20px;
+  height: 2px;
+  margin-left: -10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  opacity: 0;
+  transform: scaleX(0.3);
+  transition: transform var(--dur-normal) var(--ease-out-expo), opacity var(--dur-fast) var(--ease-out-expo);
+}
+
+.tab.is-active .tab-indicator {
+  opacity: 1;
+  transform: scaleX(1);
 }
 
 .tab-label {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.04em;
 }
@@ -50,4 +72,11 @@
 
 .tab:active {
   transform: scale(0.94);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab,
+  .tab-indicator {
+    transition: none;
+  }
 }

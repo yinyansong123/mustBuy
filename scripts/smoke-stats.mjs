@@ -29,7 +29,7 @@ async function waitForServer(url, timeoutMs = 15_000) {
 
 /** 通过账户页表单新建一个账户 */
 async function createAccount(page, { name, iconLabel, colorLabel, typeLabel, balance }) {
-  await page.getByRole('button', { name: '＋ 新建账户' }).click();
+  await page.getByRole('button', { name: '新建', exact: true }).click();
   await page.waitForSelector('.sheet[aria-label="新建账户"]');
   await page.locator('.accounts-name-input').fill(name);
   if (iconLabel) await page.getByRole('button', { name: iconLabel, exact: true }).click();

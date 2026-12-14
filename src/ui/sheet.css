@@ -40,7 +40,7 @@
 }
 
 .is-open .sheet-scrim {
-  opacity: 1;
+  opacity: calc(1 - var(--sheet-drag, 0));
 }
 
 .is-open .sheet {
@@ -49,6 +49,16 @@
 
 .is-leaving .sheet {
   transition-duration: var(--dur-normal);
+}
+
+/* 手柄 + 标题区：可下拉关闭；此区域不滚动，禁用浏览器手势以接管竖向拖动 */
+.sheet-drag {
+  flex-shrink: 0;
+  touch-action: none;
+}
+
+.sheet.is-dragging {
+  transition: none;
 }
 
 .sheet-grip {

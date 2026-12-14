@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import {
   ACCOUNT_NAME_MAX,
   COLOR_KEYS,
@@ -17,9 +17,12 @@ import { useAppData } from '../../state/AppData';
 import { Button } from '../../ui/Button';
 import { colorToken } from '../../ui/colorToken';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
+import { Icon } from '../../ui/Icon';
 import { MoneyText } from '../../ui/MoneyText';
+import { PageHeader } from '../../ui/PageHeader';
 import { SegmentedControl } from '../../ui/SegmentedControl';
 import { Sheet } from '../../ui/Sheet';
+import { AccountCard } from './AccountCard';
 import './accounts.css';
 
 /** 新建/编辑账户表单的预置图标（允许用户在旁边的输入框手动改成其他 emoji） */
@@ -30,12 +33,6 @@ const TYPE_OPTIONS: readonly { readonly value: AccountType; readonly label: stri
   { value: 'debit', label: '储蓄卡' },
   { value: 'credit', label: '信用卡' },
 ];
-
-function typeLabel(type: AccountType): string {
-  if (type === 'cash') return '现金';
-  if (type === 'debit') return '储蓄卡';
-  return '信用卡';
-}
 
 interface AccountFormState {
   readonly name: string;
@@ -72,7 +69,7 @@ function parseSignedYuan(input: string): number | null {
   return negative ? -cents : cents;
 }
 
-/** 账户页：总资产汇总 + 账户卡片列表（排序/归档/删除）+ 新建/编辑账户表单（SPEC §6.4） */
+/** 账户页：标题栏 + 总资产汇总 + 账户卡片列表（点卡片编辑，归档/删除在编辑表单内，排序走“整理”模式）（SPEC §6.4） */
 export function AccountsPage() {
   const { accounts, transactions, actions } = useAppData();
 
@@ -82,11 +79,19 @@ export function AccountsPage() {
   const [saving, setSaving] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [reorderMode, setReorderMode] = useState(false);
 
   const activeAccounts = useMemo(() => sortAccountsByOrder(accounts.filter((a) => !a.archived)), [accounts]);
   const archivedAccounts = useMemo(() => sortAccountsByOrder(accounts.filter((a) => a.archived)), [accounts]);
   // 总资产只统计仍在使用中的账户，已归档账户视为不再参与当前资产盘点
   const totalCents = useMemo(() => totalAssetsCents(activeAccounts, transactions), [activeAccounts, transactions]);
+
+  // 整理模式至少需要两个在用账户，数量不足时自动退出
+  const canReorder = activeAccounts.length > 1;
+  const reordering = reorderMode && canReorder;
+  useEffect(() => {
+    if (!canReorder) setReorderMode(false);
+  }, [canReorder]);
 
   const balancesById = useMemo(() => {
     const map = new Map<string, number>();
@@ -134,14 +139,23 @@ export function AccountsPage() {
   function handleDeleteConfirm() {
     if (!confirmDeleteId) return;
     setDeleting(true);
-    void actions.deleteAccount(confirmDeleteId).finally(() => {
-      setDeleting(false);
-      setConfirmDeleteId(null);
-    });
+    void actions
+      .deleteAccount(confirmDeleteId)
+      .then((ok) => {
+        if (ok) setFormOpen(false);
+      })
+      .finally(() => {
+        setDeleting(false);
+        setConfirmDeleteId(null);
+      });
   }
 
-  function toggleArchived(account: Account) {
-    void actions.setAccountArchived(account.id, !account.archived);
+  async function handleToggleArchived() {
+    if (!editingId) return;
+    const target = accounts.find((a) => a.id === editingId);
+    if (!target) return;
+    const ok = await actions.setAccountArchived(target.id, !target.archived);
+    if (ok) setFormOpen(false);
   }
 
   function moveUp(id: string) {
@@ -152,27 +166,55 @@ export function AccountsPage() {
     void actions.reorderAccounts(moveAccount(activeAccounts, id, 1));
   }
 
+  const editingAccount = editingId ? accounts.find((a) => a.id === editingId) : undefined;
   const isEmpty = activeAccounts.length === 0 && archivedAccounts.length === 0;
+
+  const headerActions = (
+    <>
+      {canReorder && (
+        <Button variant={reordering ? 'primary' : 'ghost'} onClick={() => setReorderMode((v) => !v)} aria-pressed={reordering}>
+          {reordering ? '完成' : '整理'}
+        </Button>
+      )}
+      {!reordering && (
+        <Button variant="primary" onClick={openCreateForm}>
+          <Icon name="plus" size={18} />
+          新建
+        </Button>
+      )}
+    </>
+  );
+
+  function renderCard(account: Account, index: number) {
+    return (
+      <AccountCard
+        key={account.id}
+        account={account}
+        balanceCents={balanceOf(account)}
+        reordering={reordering}
+        canMoveUp={index > 0}
+        canMoveDown={index < activeAccounts.length - 1}
+        onOpen={openEditForm}
+        onMoveUp={moveUp}
+        onMoveDown={moveDown}
+      />
+    );
+  }
 
   return (
     <>
+      <PageHeader title="账户" actions={headerActions} />
+
       <section class="accounts-summary" aria-label="总资产">
         <p class="field-label">总资产</p>
         <MoneyText cents={totalCents} tone="auto" size="display" />
       </section>
 
-      <div class="accounts-head">
-        <h2 class="page-title">账户</h2>
-        <Button variant="primary" onClick={openCreateForm}>
-          ＋ 新建账户
-        </Button>
-      </div>
-
       {isEmpty ? (
         <section class="accounts-empty">
-          <p class="accounts-empty-emoji" aria-hidden="true">
-            💳
-          </p>
+          <span class="accounts-empty-icon" aria-hidden="true">
+            <Icon name="wallet" size={40} />
+          </span>
           <p class="accounts-empty-title">还没有账户</p>
           <p class="muted accounts-empty-hint">先添加一个账户，才能开始记账</p>
           <Button variant="primary" onClick={openCreateForm}>
@@ -181,106 +223,12 @@ export function AccountsPage() {
         </section>
       ) : (
         <>
-          <ul class="accounts-list">
-            {activeAccounts.map((account, index) => {
-              const balance = balanceOf(account);
-              const isDebt = account.type === 'credit' && balance < 0;
-              return (
-                <li key={account.id} class="accounts-card" style={{ '--acc-color': colorToken(account.color) }}>
-                  <div class="accounts-card-top">
-                    <span class="accounts-icon" aria-hidden="true">
-                      {account.icon}
-                    </span>
-                    <div class="accounts-main">
-                      <p class="accounts-name">{account.name}</p>
-                      <p class="muted accounts-type">{typeLabel(account.type)}</p>
-                    </div>
-                    <div class="accounts-balance">
-                      {isDebt ? (
-                        <span class="accounts-debt">
-                          <span class="accounts-debt-label">欠款</span>
-                          <MoneyText cents={Math.abs(balance)} tone="expense" size="lg" />
-                        </span>
-                      ) : (
-                        <MoneyText cents={balance} tone="auto" size="lg" />
-                      )}
-                    </div>
-                  </div>
-                  <div class="accounts-actions">
-                    <div class="accounts-reorder">
-                      <button type="button" class="icon-btn" aria-label="上移" disabled={index === 0} onClick={() => moveUp(account.id)}>
-                        ↑
-                      </button>
-                      <button
-                        type="button"
-                        class="icon-btn"
-                        aria-label="下移"
-                        disabled={index === activeAccounts.length - 1}
-                        onClick={() => moveDown(account.id)}
-                      >
-                        ↓
-                      </button>
-                    </div>
-                    <div class="accounts-ops">
-                      <button type="button" class="icon-btn" aria-label="编辑" onClick={() => openEditForm(account)}>
-                        ✎
-                      </button>
-                      <button type="button" class="icon-btn" aria-label="归档" onClick={() => toggleArchived(account)}>
-                        📥
-                      </button>
-                      <button type="button" class="icon-btn" aria-label="删除" onClick={() => setConfirmDeleteId(account.id)}>
-                        🗑
-                      </button>
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+          <ul class="accounts-list">{activeAccounts.map(renderCard)}</ul>
 
           {archivedAccounts.length > 0 && (
             <section class="accounts-archived" aria-label="已归档账户">
               <h2 class="accounts-archived-title">已归档</h2>
-              <ul class="accounts-list">
-                {archivedAccounts.map((account) => {
-                  const balance = balanceOf(account);
-                  const isDebt = account.type === 'credit' && balance < 0;
-                  return (
-                    <li key={account.id} class="accounts-card accounts-card--archived" style={{ '--acc-color': colorToken(account.color) }}>
-                      <div class="accounts-card-top">
-                        <span class="accounts-icon" aria-hidden="true">
-                          {account.icon}
-                        </span>
-                        <div class="accounts-main">
-                          <p class="accounts-name">{account.name}</p>
-                          <p class="muted accounts-type">{typeLabel(account.type)} · 已归档</p>
-                        </div>
-                        <div class="accounts-balance">
-                          {isDebt ? (
-                            <span class="accounts-debt">
-                              <span class="accounts-debt-label">欠款</span>
-                              <MoneyText cents={Math.abs(balance)} tone="expense" size="lg" />
-                            </span>
-                          ) : (
-                            <MoneyText cents={balance} tone="auto" size="lg" />
-                          )}
-                        </div>
-                      </div>
-                      <div class="accounts-actions">
-                        <div class="accounts-reorder" aria-hidden="true" />
-                        <div class="accounts-ops">
-                          <button type="button" class="icon-btn" aria-label="取消归档" onClick={() => toggleArchived(account)}>
-                            📤
-                          </button>
-                          <button type="button" class="icon-btn" aria-label="删除" onClick={() => setConfirmDeleteId(account.id)}>
-                            🗑
-                          </button>
-                        </div>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
+              <ul class="accounts-list">{archivedAccounts.map(renderCard)}</ul>
             </section>
           )}
         </>
@@ -383,6 +331,19 @@ export function AccountsPage() {
             />
             <span class="muted accounts-balance-hint">支持输入负数，如 -128.50 表示已有欠款</span>
           </label>
+
+          {editingAccount && (
+            <div class="accounts-secondary">
+              <Button variant="ghost" block onClick={() => void handleToggleArchived()}>
+                <Icon name={editingAccount.archived ? 'unarchive' : 'archive'} size={18} />
+                {editingAccount.archived ? '取消归档' : '归档'}
+              </Button>
+              <Button variant="danger" block onClick={() => setConfirmDeleteId(editingAccount.id)}>
+                <Icon name="trash" size={18} />
+                删除账户
+              </Button>
+            </div>
+          )}
         </div>
       </Sheet>
 

@@ -1,0 +1,14 @@
+/* 各 tab 页面常驻挂载，用 hidden 切换；重新显示时仅做透明度淡入（不触发布局动画） */
+.tab-page[hidden] {
+  display: none;
+}
+
+.tab-page {
+  animation: tab-fade var(--dur-normal) var(--ease-out-expo) backwards;
+}
+
+@keyframes tab-fade {
+  from {
+    opacity: 0;
+  }
+}

@@ -1,12 +1,23 @@
-.tx-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: 10px 0;
-}
-
 .tx-row + .tx-row {
   border-top: 1px solid var(--color-line);
+}
+
+/* 整行为一个按钮：高度 ≥44px，按下时用淡底反馈 */
+.tx-row-btn {
+  display: flex;
+  width: calc(100% + var(--space-4));
+  min-height: 58px;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 calc(var(--space-2) * -1);
+  padding: 10px var(--space-2);
+  border-radius: var(--radius-field);
+  text-align: left;
+  transition: background var(--dur-fast) var(--ease-out-expo);
+}
+
+.tx-row-btn:active {
+  background: var(--color-wash);
 }
 
 .tx-row-icon {
@@ -16,7 +27,7 @@
   height: 38px;
   place-items: center;
   border-radius: 50%;
-  background: var(--color-wash);
+  background: color-mix(in srgb, var(--row-color, var(--color-ink-2)) 16%, var(--color-card));
   font-size: 1.125rem;
 }
 

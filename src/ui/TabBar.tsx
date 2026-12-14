@@ -1,3 +1,4 @@
+import { Icon, type IconName } from './Icon';
 import './tabbar.css';
 
 export type TabKey = 'home' | 'stats' | 'accounts' | 'settings';
@@ -5,14 +6,14 @@ export type TabKey = 'home' | 'stats' | 'accounts' | 'settings';
 interface TabDef {
   readonly key: TabKey;
   readonly label: string;
-  readonly icon: string;
+  readonly icon: IconName;
 }
 
 const TABS: readonly TabDef[] = [
-  { key: 'home', label: '首页', icon: '🏠' },
-  { key: 'stats', label: '统计', icon: '📊' },
-  { key: 'accounts', label: '账户', icon: '💳' },
-  { key: 'settings', label: '设置', icon: '⚙️' },
+  { key: 'home', label: '首页', icon: 'home' },
+  { key: 'stats', label: '统计', icon: 'chart' },
+  { key: 'accounts', label: '账户', icon: 'wallet' },
+  { key: 'settings', label: '设置', icon: 'settings' },
 ];
 
 interface TabBarProps {
@@ -33,8 +34,9 @@ export function TabBar({ active, onChange }: TabBarProps) {
             aria-current={active === tab.key ? 'page' : undefined}
             onClick={() => onChange(tab.key)}
           >
-            <span class="tab-icon" aria-hidden="true">
-              {tab.icon}
+            <span class="tab-indicator" aria-hidden="true" />
+            <span class="tab-icon">
+              <Icon name={tab.icon} filled={active === tab.key} />
             </span>
             <span class="tab-label">{tab.label}</span>
           </button>

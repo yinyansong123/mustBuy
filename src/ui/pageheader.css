@@ -1,0 +1,30 @@
+/* 标题样式 .page-title 统一定义在 styles/typography.css */
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.page-heading {
+  min-width: 0;
+}
+
+.page-subtitle {
+  margin-top: 2px;
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
+
+.page-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* 设置页容器自带 gap，避免与标题栏下边距叠加 */
+.settings-page > .page-header {
+  margin-bottom: 0;
+}
