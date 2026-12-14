@@ -104,7 +104,14 @@ export function EntrySheet({ open, onClose, onSaved }: EntrySheetProps) {
   const amountToneClass = type === 'expense' ? ' amount-expense' : type === 'income' ? ' amount-income' : '';
 
   return (
-    <Sheet open={open} onClose={onClose} label="记一笔" title="记一笔" fullscreen>
+    <Sheet
+      open={open}
+      onClose={onClose}
+      label="记一笔"
+      title="记一笔"
+      fullscreen
+      footer={<NumPad onKeyPress={handleKeyPress} onDone={handleSubmit} doneDisabled={!canSubmit} />}
+    >
       <div class="entry">
         <SegmentedControl options={TYPE_OPTIONS} value={type} onChange={handleTypeChange} ariaLabel="选择交易类型" />
 
@@ -143,8 +150,6 @@ export function EntrySheet({ open, onClose, onSaved }: EntrySheetProps) {
             />
           </label>
         </div>
-
-        <NumPad onKeyPress={handleKeyPress} onDone={handleSubmit} doneDisabled={!canSubmit} />
       </div>
     </Sheet>
   );
