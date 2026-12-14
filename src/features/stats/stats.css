@@ -1,0 +1,218 @@
+.stats-month-switcher {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-4);
+}
+
+.stats-month-label {
+  font-size: var(--text-lg);
+  font-weight: 650;
+}
+
+.stats-card {
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  box-shadow: var(--shadow-card);
+}
+
+.stats-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.stats-card-title {
+  margin-bottom: var(--space-3);
+  font-size: var(--text-base);
+  font-weight: 650;
+}
+
+.stats-card-head .stats-card-title {
+  margin-bottom: 0;
+}
+
+.stats-donut-row {
+  display: flex;
+  justify-content: center;
+}
+
+.stats-trend-legend {
+  display: flex;
+  gap: var(--space-4);
+  margin-bottom: var(--space-3);
+}
+
+.stats-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-ink-2);
+  font-size: var(--text-xs);
+}
+
+.stats-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.stats-legend-dot--income {
+  background: var(--color-income);
+}
+
+.stats-legend-dot--expense {
+  background: var(--color-expense);
+}
+
+.stats-list-empty {
+  padding: var(--space-3) 0;
+  text-align: center;
+}
+
+.stats-category-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stats-category-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  text-align: left;
+}
+
+.stats-category-icon {
+  display: grid;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-wash);
+  font-size: 1.0625rem;
+}
+
+.stats-category-main {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stats-category-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.stats-category-name {
+  overflow: hidden;
+  color: var(--color-ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stats-category-amount {
+  flex-shrink: 0;
+}
+
+.stats-ratio-track {
+  display: block;
+  height: 5px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-wash);
+}
+
+.stats-ratio-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  transition: width var(--dur-normal) var(--ease-out-expo);
+}
+
+.stats-detail-empty {
+  padding: var(--space-3) 0;
+  text-align: center;
+}
+
+.stats-detail-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stats-detail-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.stats-detail-row:last-child {
+  border-bottom: 0;
+}
+
+.stats-detail-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.stats-detail-date {
+  color: var(--color-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.stats-detail-note {
+  margin-top: 2px;
+  font-size: var(--text-xs);
+}
+
+.stats-detail-amount {
+  flex-shrink: 0;
+}
+
+.stats-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 16vh var(--space-4) var(--space-4);
+  text-align: center;
+}
+
+.stats-empty-emoji {
+  margin-bottom: var(--space-2);
+  font-size: 2.5rem;
+}
+
+.stats-empty-title {
+  font-size: var(--text-lg);
+  font-weight: 650;
+}
+
+.stats-empty-hint {
+  font-size: var(--text-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stats-ratio-fill {
+    transition: none;
+  }
+}
