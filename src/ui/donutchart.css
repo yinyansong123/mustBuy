@@ -1,0 +1,55 @@
+.donut {
+  position: relative;
+  display: inline-flex;
+}
+
+.donut-svg {
+  transform: rotate(-90deg);
+}
+
+.donut-track {
+  stroke: var(--color-line);
+}
+
+.donut-arc {
+  cursor: pointer;
+  transition: opacity var(--dur-fast) var(--ease-out-expo);
+}
+
+.donut-arc.is-dimmed {
+  opacity: 0.32;
+}
+
+.donut-arc:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+.donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.donut-total {
+  font-size: 1.1875rem;
+  font-weight: 650;
+}
+
+.donut-empty {
+  max-width: 68%;
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .donut-arc {
+    transition: none;
+  }
+}
