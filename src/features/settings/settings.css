@@ -1,0 +1,236 @@
+/* 设置页共享样式：分类管理、数据管理、关于三个区块复用同一套卡片/列表视觉语言 */
+.settings-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.settings-card {
+  padding: var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  box-shadow: var(--shadow-card);
+}
+
+.settings-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.settings-card-title {
+  font-size: var(--text-base);
+  font-weight: 650;
+}
+
+.settings-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.settings-row:last-child {
+  border-bottom: 0;
+}
+
+.settings-row.is-archived {
+  opacity: 0.55;
+}
+
+.settings-row-icon {
+  display: grid;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--row-color, var(--color-ink-2)) 16%, var(--color-card));
+  font-size: 1.0625rem;
+}
+
+.settings-row-main {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settings-row-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  color: var(--color-ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-badge {
+  flex-shrink: 0;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--color-wash);
+  color: var(--color-ink-2);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.settings-row-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+}
+
+.settings-row-actions .icon-btn {
+  width: 36px;
+  height: 36px;
+  font-size: 1rem;
+}
+
+.settings-empty {
+  padding: var(--space-3) 0;
+  text-align: center;
+}
+
+.settings-field {
+  display: block;
+}
+
+.settings-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-field);
+  background: var(--color-card);
+  color: var(--color-ink);
+  color-scheme: light dark;
+}
+
+.settings-icon-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.settings-icon-btn {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-field);
+  background: var(--color-card);
+  font-size: 1.1875rem;
+  transition:
+    border-color var(--dur-fast) var(--ease-out-expo),
+    transform var(--dur-fast) var(--ease-out-expo);
+}
+
+.settings-icon-btn.is-selected {
+  border-color: var(--color-ink);
+  background: var(--color-wash);
+}
+
+.settings-icon-btn:active {
+  transform: scale(0.94);
+}
+
+.settings-icon-manual {
+  width: 72px;
+  flex-shrink: 0;
+  text-align: center;
+}
+
+.settings-color-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.settings-color-swatch {
+  width: 32px;
+  height: 32px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: var(--swatch-color);
+  transition: transform var(--dur-fast) var(--ease-out-expo);
+}
+
+.settings-color-swatch.is-selected {
+  border-color: var(--color-ink);
+}
+
+.settings-color-swatch:active {
+  transform: scale(0.92);
+}
+
+.settings-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.settings-actions-row .btn {
+  flex: 1 1 auto;
+}
+
+.settings-hint {
+  font-size: var(--text-sm);
+}
+
+.settings-error-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-error-item {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-field);
+  background: color-mix(in srgb, var(--color-expense) 10%, var(--color-card));
+  color: var(--color-expense);
+  font-size: 0.875rem;
+}
+
+.settings-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-3);
+  border-radius: var(--radius-field);
+  background: var(--color-wash);
+}
+
+.settings-about-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) 0;
+}
